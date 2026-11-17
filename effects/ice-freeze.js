@@ -3,7 +3,9 @@
  * The video freezes into a sheet of frost and shatters into crystalline ice shards.
  */
 
-class IceFreezeEffect extends BaseMagicEffect {
+var _BaseEffect = (typeof BaseMagicEffect !== 'undefined') ? BaseMagicEffect : ((typeof globalThis !== 'undefined' && globalThis.BaseMagicEffect) ? globalThis.BaseMagicEffect : null);
+if (!_BaseEffect && typeof require !== 'undefined') { _BaseEffect = require('./base-effect.js').BaseMagicEffect; }
+class IceFreezeEffect extends _BaseEffect {
   constructor() {
     super({
       id: 'ice-freeze',
@@ -29,6 +31,7 @@ class IceFreezeEffect extends BaseMagicEffect {
   playDisappear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const shardCount = Math.floor(Math.max(40, Math.min(180, (rect.width * rect.height * 0.0015) * (this.settings.density / 80))));
     const cx = rect.left + rect.width / 2;
@@ -82,7 +85,7 @@ class IceFreezeEffect extends BaseMagicEffect {
 
     const animate = () => {
       if (!this.active) return;
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       // Render frost mist
@@ -150,6 +153,7 @@ class IceFreezeEffect extends BaseMagicEffect {
   playAppear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const shardCount = Math.floor(Math.max(50, Math.min(200, (rect.width * rect.height * 0.0018) * (this.settings.density / 80))));
     const cx = rect.left + rect.width / 2;
@@ -186,7 +190,7 @@ class IceFreezeEffect extends BaseMagicEffect {
 
     const animate = () => {
       if (!this.active) return;
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       let allArrived = true;
@@ -231,4 +235,8 @@ class IceFreezeEffect extends BaseMagicEffect {
   }
 }
 
-window.IceFreezeEffect = IceFreezeEffect;
+if (typeof window !== "undefined") { window.IceFreezeEffect = IceFreezeEffect; }
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { IceFreezeEffect };
+}

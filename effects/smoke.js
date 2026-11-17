@@ -3,7 +3,9 @@
  * Soft volumetric smoke puffs billow outward with fluid turbulence and dissolve into thin air.
  */
 
-class SmokeEffect extends BaseMagicEffect {
+var _BaseEffect = (typeof BaseMagicEffect !== 'undefined') ? BaseMagicEffect : ((typeof globalThis !== 'undefined' && globalThis.BaseMagicEffect) ? globalThis.BaseMagicEffect : null);
+if (!_BaseEffect && typeof require !== 'undefined') { _BaseEffect = require('./base-effect.js').BaseMagicEffect; }
+class SmokeEffect extends _BaseEffect {
   constructor() {
     super({
       id: 'smoke',
@@ -28,6 +30,7 @@ class SmokeEffect extends BaseMagicEffect {
   playDisappear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const count = Math.floor(Math.max(40, Math.min(120, (rect.width * rect.height * 0.0008) * (this.settings.density / 80))));
     const cx = rect.left + rect.width / 2;
@@ -56,7 +59,7 @@ class SmokeEffect extends BaseMagicEffect {
 
     const animate = () => {
       if (!this.active) return;
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'source-over';
 
       for (let i = this.smokePuffs.length - 1; i >= 0; i--) {
@@ -98,6 +101,7 @@ class SmokeEffect extends BaseMagicEffect {
   playAppear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const count = Math.floor(Math.max(45, Math.min(130, (rect.width * rect.height * 0.0009) * (this.settings.density / 80))));
     const cx = rect.left + rect.width / 2;
@@ -124,7 +128,7 @@ class SmokeEffect extends BaseMagicEffect {
 
     const animate = () => {
       if (!this.active) return;
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'source-over';
 
       let allDone = true;
@@ -164,4 +168,8 @@ class SmokeEffect extends BaseMagicEffect {
   }
 }
 
-window.SmokeEffect = SmokeEffect;
+if (typeof window !== "undefined") { window.SmokeEffect = SmokeEffect; }
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { SmokeEffect };
+}

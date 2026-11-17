@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Initialize Engines
   const audio = new window.MagicAudioSynthesizer();
   const particles = new window.MagicParticleEngine();
-  particles.attachCanvas(document.body);
+  particles.attachCanvas(tileContainer, video);
 
   // Initialize Detector
   let detector = null;
@@ -153,8 +153,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       palm: [[5,9],[9,13],[13,17]]
     };
 
-    const val = detector ? detector.lastValidation : null;
-    const isVActive = val && val.isValid;
+    const val = detector ? (detector.metrics || detector.lastValidation) : null;
+    const isVActive = val && (val.isValid || val.isVGesture);
 
     // Draw non-V bones (thumb, ring, pinky, palm)
     ctx.lineWidth = 3;
@@ -266,7 +266,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (!detector) return;
 
-    const val = detector.lastValidation;
+    const val = detector.metrics || detector.lastValidation;
     if (val) {
       // Extended fingers
       const idxStr = val.indexExtended ? '✓' : '✗';

@@ -3,7 +3,9 @@
  * Glowing purple, blue, and white particles scattering outward and converging inward.
  */
 
-class MagicSparkleEffect extends BaseMagicEffect {
+var _BaseEffect = (typeof BaseMagicEffect !== 'undefined') ? BaseMagicEffect : ((typeof globalThis !== 'undefined' && globalThis.BaseMagicEffect) ? globalThis.BaseMagicEffect : null);
+if (!_BaseEffect && typeof require !== 'undefined') { _BaseEffect = require('./base-effect.js').BaseMagicEffect; }
+class MagicSparkleEffect extends _BaseEffect {
   constructor() {
     super({
       id: 'magic-sparkle',
@@ -29,6 +31,7 @@ class MagicSparkleEffect extends BaseMagicEffect {
   playDisappear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const count = Math.floor(Math.max(60, Math.min(400, (rect.width * rect.height * 0.003) * (this.settings.density / 80))));
     const cx = rect.left + rect.width / 2;
@@ -76,7 +79,7 @@ class MagicSparkleEffect extends BaseMagicEffect {
 
     const animate = () => {
       if (!this.active) return;
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -137,6 +140,7 @@ class MagicSparkleEffect extends BaseMagicEffect {
   playAppear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const count = Math.floor(Math.max(70, Math.min(420, (rect.width * rect.height * 0.0035) * (this.settings.density / 80))));
     const cx = rect.left + rect.width / 2;
@@ -172,7 +176,7 @@ class MagicSparkleEffect extends BaseMagicEffect {
 
     const animate = () => {
       if (!this.active) return;
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       let allArrived = true;
@@ -242,4 +246,8 @@ class MagicSparkleEffect extends BaseMagicEffect {
   }
 }
 
-window.MagicSparkleEffect = MagicSparkleEffect;
+if (typeof window !== "undefined") { window.MagicSparkleEffect = MagicSparkleEffect; }
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { MagicSparkleEffect };
+}

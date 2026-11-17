@@ -38,6 +38,18 @@
         "https://teams.live.com/*"
       ],
       "js": [
+        "content/camera-interceptor.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://meet.google.com/*",
+        "https://teams.microsoft.com/*",
+        "https://teams.live.com/*"
+      ],
+      "js": [
         "lib/mediapipe/hands.js",
         "effects/base-effect.js",
         "effects/magic-sparkle.js",
@@ -55,6 +67,7 @@
         "content/particle-engine.js",
         "content/gesture-detector.js",
         "content/platform-adapters.js",
+        "content/visibility-state-manager.js",
         "content/content.js"
       ],
       "css": [
@@ -73,7 +86,9 @@
         "effects/*",
         "studio/*",
         "onboarding/*",
-        "test-room/*"
+        "test-room/*",
+        "test-lab/*",
+        "content/*"
       ],
       "matches": [
         "https://meet.google.com/*",

@@ -1,6 +1,7 @@
 /**
  * SnapMagic - Base Effect Class
  * Common foundation for all modular disappearance and reappearance animations.
+ * Provides DPR-immune full-frame clearing and normalized bounding rect calculations.
  */
 
 class BaseMagicEffect {
@@ -49,6 +50,51 @@ class BaseMagicEffect {
     this.settings = { ...this.defaultSettings };
   }
 
+  /**
+   * Normalizes bounding rect so all particles are mapped into the local canvas
+   * coordinate space [0, width] x [0, height], preventing coordinate offsets and
+   * ensuring 100% full-frame coverage.
+   */
+  normalizeRect(rect) {
+    let w = 640;
+    let h = 480;
+
+    if (this.canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      // If canvas has CSS width/height, use logical pixels, else canvas.width / dpr
+      if (this.canvas.clientWidth && this.canvas.clientHeight) {
+        w = this.canvas.clientWidth;
+        h = this.canvas.clientHeight;
+      } else if (this.canvas.width) {
+        w = Math.round(this.canvas.width / dpr);
+        h = Math.round(this.canvas.height / dpr);
+      }
+    } else if (rect && rect.width && rect.height) {
+      w = rect.width;
+      h = rect.height;
+    }
+
+    return {
+      left: 0,
+      top: 0,
+      width: Math.max(10, Math.round(w)),
+      height: Math.max(10, Math.round(h)),
+      right: Math.max(10, Math.round(w)),
+      bottom: Math.max(10, Math.round(h))
+    };
+  }
+
+  /**
+   * Guaranteed full-frame canvas clear immune to DPR scaling and transforms
+   */
+  clearCanvas() {
+    if (!this.ctx || !this.canvas) return;
+    this.ctx.save();
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.ctx.restore();
+  }
+
   // --- Common Graphic Utilities ---
 
   drawStar(x, y, radius, alpha, color) {
@@ -72,6 +118,7 @@ class BaseMagicEffect {
 
   colorWithAlpha(color, alpha) {
     alpha = Math.max(0, Math.min(1, alpha));
+    if (!color) return `rgba(255, 255, 255, ${alpha})`;
     if (color.startsWith('#')) {
       const r = parseInt(color.slice(1, 3), 16) || 0;
       const g = parseInt(color.slice(3, 5), 16) || 0;
@@ -104,9 +151,7 @@ class BaseMagicEffect {
       cancelAnimationFrame(this.animId);
       this.animId = null;
     }
-    if (this.ctx && this.canvas) {
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    }
+    this.clearCanvas();
     this.active = false;
   }
 
@@ -121,4 +166,13 @@ class BaseMagicEffect {
 }
 
 // Make accessible globally
-window.BaseMagicEffect = BaseMagicEffect;
+if (typeof window !== 'undefined') {
+  window.BaseMagicEffect = BaseMagicEffect;
+}
+if (typeof globalThis !== 'undefined') {
+  globalThis.BaseMagicEffect = BaseMagicEffect;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { BaseMagicEffect };
+}

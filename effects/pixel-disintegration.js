@@ -3,7 +3,9 @@
  * The video rasterizes into small digital squares and voxel tiles that scatter outward in 3D perspective.
  */
 
-class PixelDisintegrationEffect extends BaseMagicEffect {
+var _BaseEffect = (typeof BaseMagicEffect !== 'undefined') ? BaseMagicEffect : ((typeof globalThis !== 'undefined' && globalThis.BaseMagicEffect) ? globalThis.BaseMagicEffect : null);
+if (!_BaseEffect && typeof require !== 'undefined') { _BaseEffect = require('./base-effect.js').BaseMagicEffect; }
+class PixelDisintegrationEffect extends _BaseEffect {
   constructor() {
     super({
       id: 'pixel-disintegration',
@@ -28,6 +30,7 @@ class PixelDisintegrationEffect extends BaseMagicEffect {
   playDisappear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const blockSize = Math.max(6, Math.min(16, this.settings.particleSize * 2));
     const cols = Math.floor(rect.width / blockSize);
@@ -65,7 +68,7 @@ class PixelDisintegrationEffect extends BaseMagicEffect {
 
     const animate = () => {
       if (!this.active) return;
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       for (let i = this.pixels.length - 1; i >= 0; i--) {
@@ -103,6 +106,7 @@ class PixelDisintegrationEffect extends BaseMagicEffect {
   playAppear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const blockSize = Math.max(6, Math.min(16, this.settings.particleSize * 2));
     const cols = Math.floor(rect.width / blockSize);
@@ -137,7 +141,7 @@ class PixelDisintegrationEffect extends BaseMagicEffect {
 
     const animate = () => {
       if (!this.active) return;
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       let allArrived = true;
@@ -172,4 +176,8 @@ class PixelDisintegrationEffect extends BaseMagicEffect {
   }
 }
 
-window.PixelDisintegrationEffect = PixelDisintegrationEffect;
+if (typeof window !== "undefined") { window.PixelDisintegrationEffect = PixelDisintegrationEffect; }
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { PixelDisintegrationEffect };
+}

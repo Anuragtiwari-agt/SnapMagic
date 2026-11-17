@@ -124,6 +124,10 @@ class EffectsRegistry {
     return JSON.stringify(payload, null, 2);
   }
 
+  exportSettingsJSON() {
+    return this.exportConfiguration();
+  }
+
   importConfiguration(jsonStr) {
     try {
       const data = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
@@ -149,6 +153,10 @@ class EffectsRegistry {
       console.error('[SnapMagic Registry] Error importing config:', err);
       return { success: false, error: err.message };
     }
+  }
+
+  importSettingsJSON(jsonStr) {
+    return this.importConfiguration(jsonStr).success;
   }
 
   // --- Chrome Storage Sync ---
@@ -184,6 +192,7 @@ class EffectsRegistry {
 
   async saveToStorage() {
     try {
+      if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.sync) return;
       await chrome.storage.sync.set({
         selectedDisappearEffect: this.selectedDisappearId,
         selectedReappearEffect: this.selectedReappearId,
@@ -196,4 +205,10 @@ class EffectsRegistry {
   }
 }
 
-window.EffectsRegistry = EffectsRegistry;
+if (typeof window !== 'undefined') {
+  window.EffectsRegistry = EffectsRegistry;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { EffectsRegistry };
+}

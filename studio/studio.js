@@ -18,6 +18,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   const stageCamera = document.getElementById('stage-camera-feed');
   const stageCtx = stageCanvas.getContext('2d');
 
+  const btnOpenTestLab = document.getElementById('btn-open-test-lab');
+  if (btnOpenTestLab) {
+    btnOpenTestLab.addEventListener('click', () => {
+      chrome.tabs.create({ url: chrome.runtime.getURL('test-lab/test-lab.html') });
+    });
+  }
+
   const btnUseAvatar = document.getElementById('btn-use-avatar');
   const btnUseCamera = document.getElementById('btn-use-camera');
   const btnStageDisappear = document.getElementById('btn-stage-disappear');

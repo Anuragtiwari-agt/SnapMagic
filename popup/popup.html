@@ -78,6 +78,10 @@
           <span class="status-label">Disguise</span>
           <span class="status-value status-badge" id="visibility-val">Visible</span>
         </div>
+        <div class="status-item status-span-full">
+          <span class="status-label">Outgoing Stream</span>
+          <span class="status-value" id="outgoing-stream-val" style="font-size: 11px; color: var(--accent-cyan);">Checking...</span>
+        </div>
       </div>
     </section>
 
@@ -201,22 +205,33 @@
     <!-- Fail-safe / Quick Actions -->
     <section class="card quick-actions-card">
       <div class="card-header">
-        <span class="section-title">Manual Override</span>
+        <span class="section-title">Manual Override & Diagnostics</span>
       </div>
       <div class="action-buttons-grid">
-        <button id="btn-live-disappear" class="btn btn-action">
+        <button id="btn-live-disappear" class="btn btn-action" title="Trigger Disappearance manually">
           <span>💨 Force Disappear</span>
           <kbd>Alt+Shift+D</kbd>
         </button>
-        <button id="btn-live-reappear" class="btn btn-action">
+        <button id="btn-live-reappear" class="btn btn-action" title="Trigger Reappearance manually">
           <span>✨ Force Reappear</span>
           <kbd>Alt+Shift+R</kbd>
+        </button>
+      </div>
+      <div class="action-buttons-grid" style="margin-top: 8px;">
+        <button id="btn-simulate-vgesture" class="btn btn-magic-alt" title="Simulates a verified V-Gesture to test state machine">
+          <span>✌️ Simulate V-Gesture</span>
+        </button>
+        <button id="btn-emergency-restore" class="btn btn-danger" title="Instantly restore original video feed">
+          <span>↺ Emergency Restore</span>
         </button>
       </div>
     </section>
 
     <!-- Footer Playground Launcher -->
     <footer class="app-footer">
+      <button id="btn-open-test-lab" class="btn btn-brand btn-block" style="background: linear-gradient(135deg, #E50925, #B20710); margin-bottom: 8px;">
+        <span>🔬 Open SnapMagic Testing Lab</span>
+      </button>
       <button id="btn-open-effects-studio-footer" class="btn btn-magic btn-block">
         <span>🎨 Open Effects Studio</span>
       </button>

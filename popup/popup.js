@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const feedVal = document.getElementById('feed-val');
   const gestureVal = document.getElementById('gesture-val');
   const visibilityVal = document.getElementById('visibility-val');
+  const outgoingStreamVal = document.getElementById('outgoing-stream-val');
 
   const previewCanvas = document.getElementById('preview-canvas');
   const previewAvatar = document.getElementById('preview-avatar');
@@ -34,7 +35,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const btnLiveDisappear = document.getElementById('btn-live-disappear');
   const btnLiveReappear = document.getElementById('btn-live-reappear');
+  const btnEmergencyRestore = document.getElementById('btn-emergency-restore');
+  const btnSimulateVgesture = document.getElementById('btn-simulate-vgesture');
   const btnOpenTestRoom = document.getElementById('btn-open-test-room');
+  const btnOpenTestLab = document.getElementById('btn-open-test-lab');
   const btnOpenEffectsStudio = document.getElementById('btn-open-effects-studio');
   const btnOpenEffectsStudioFooter = document.getElementById('btn-open-effects-studio-footer');
   const activeDisappearTag = document.getElementById('active-disappear-tag');
@@ -117,8 +121,15 @@ document.addEventListener('DOMContentLoaded', async () => {
           gestureVal.innerHTML = '<span class="status-dot ready"></span> Ready';
         }
 
-        visibilityVal.textContent = response.visibilityState === 'hidden' ? 'Disguised' : 'Visible';
-        visibilityVal.style.color = response.visibilityState === 'hidden' ? 'var(--accent-purple)' : 'var(--accent-cyan)';
+        if (outgoingStreamVal) {
+          if (response.outgoingTransformed) {
+            outgoingStreamVal.textContent = 'Transformed (Canvas Stream)';
+            outgoingStreamVal.style.color = 'var(--accent-cyan)';
+          } else {
+            outgoingStreamVal.textContent = response.outgoingLabel || 'Local Masking Only';
+            outgoingStreamVal.style.color = 'var(--text-muted)';
+          }
+        }
       });
     }
   } catch (e) {
@@ -212,6 +223,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  if (btnEmergencyRestore) {
+    btnEmergencyRestore.addEventListener('click', () => {
+      if (activeTabId) {
+        chrome.tabs.sendMessage(activeTabId, { action: 'EMERGENCY_RESTORE', source: 'popup' })
+          .then(() => {
+            visibilityVal.textContent = 'Visible';
+            visibilityVal.style.color = 'var(--accent-cyan)';
+          })
+          .catch(() => {});
+      }
+    });
+  }
+
+  if (btnSimulateVgesture) {
+    btnSimulateVgesture.addEventListener('click', () => {
+      if (activeTabId) {
+        chrome.tabs.sendMessage(activeTabId, { action: 'TRIGGER_MANUAL_GESTURE', source: 'popup_simulation' })
+          .catch(() => {});
+      }
+    });
+  }
+
   const openEffectsStudio = () => {
     const studioUrl = chrome.runtime.getURL('studio/studio.html');
     chrome.tabs.create({ url: studioUrl });
@@ -223,6 +256,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const testRoomUrl = chrome.runtime.getURL('test-room/test-room.html');
     chrome.tabs.create({ url: testRoomUrl });
   });
+
+  if (btnOpenTestLab) {
+    btnOpenTestLab.addEventListener('click', () => {
+      const testLabUrl = chrome.runtime.getURL('test-lab/test-lab.html');
+      chrome.tabs.create({ url: testLabUrl });
+    });
+  }
 
   // --- Live Interactive Canvas FX Preview ---
   const ctx = previewCanvas.getContext('2d');

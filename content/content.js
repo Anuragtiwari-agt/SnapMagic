@@ -1,25 +1,27 @@
 /**
  * SnapMagic - Main Content Script Coordinator
- * Integrates gesture detection, canvas particle engine, procedural audio,
- * platform adapters, and extension communication.
+ * Integrates V-Gesture detection, canvas particle engine, procedural audio,
+ * platform adapters, VisibilityStateManager, and extension communication.
  */
 
 (function () {
   console.log('[SnapMagic] Initializing on:', window.location.href);
 
-  // Core state
+  // Core settings
   let settings = {
     enabled: true,
     gestureEnabled: true,
     sensitivity: 70,
+    holdDuration: 350,
     cooldown: 1400,
     particleIntensity: 80,
     particleTheme: 'violet',
     soundEnabled: true,
-    soundVolume: 75
+    soundVolume: 75,
+    selectedDisappearEffect: 'magic-sparkle',
+    selectedReappearEffect: 'magic-sparkle'
   };
 
-  let visibilityState = 'visible'; // 'visible' | 'hidden' | 'animating'
   let localVideo = null;
   let localContainer = null;
   let hudPill = null;
@@ -29,6 +31,15 @@
   const particles = new window.MagicParticleEngine();
   const adapter = new window.MeetingPlatformAdapter();
   let detector = null;
+
+  // Instantiate VisibilityStateManager
+  const stateManager = new window.VisibilityStateManager({
+    particles,
+    audio,
+    adapter,
+    onStateChange: handleVisibilityStateChange,
+    onError: (msg, err) => console.error('[SnapMagic Coordinator Error]', msg, err)
+  });
 
   // Load initial settings from chrome.storage
   chrome.storage.sync.get(null, (stored) => {
@@ -53,6 +64,10 @@
     audio.setSettings(settings.soundEnabled, settings.soundVolume);
     particles.setSettings(settings.particleTheme, settings.particleIntensity);
 
+    if (settings.selectedDisappearEffect) {
+      stateManager.activeEffectId = settings.selectedDisappearEffect;
+    }
+
     if (detector) {
       detector.setSensitivity(settings.sensitivity);
       detector.setCooldown(settings.cooldown);
@@ -61,8 +76,11 @@
       }
       if (!settings.enabled || !settings.gestureEnabled) {
         detector.stop();
-      } else if (localVideo && !detector.isRunning) {
-        detector.start();
+      } else {
+        const videoSource = adapter.getRawCameraElement() || localVideo;
+        if (videoSource && !detector.isRunning) {
+          detector.attachVideo(videoSource);
+        }
       }
     }
 
@@ -74,27 +92,33 @@
       sensitivity: settings.sensitivity,
       holdDuration: settings.holdDuration || 350,
       cooldown: settings.cooldown,
-      onGestureTrigger: handleVGestureDetected,
+      onVGesture: handleVGestureDetected,
       onHandStatus: handleHandStatus,
       onError: (err) => console.warn('[SnapMagic V-Detector] Warning:', err)
     });
 
-    if (settings.enabled && settings.gestureEnabled && localVideo) {
-      detector.attachVideo(localVideo);
+    if (settings.enabled && settings.gestureEnabled) {
+      const videoSource = adapter.getRawCameraElement() || localVideo;
+      if (videoSource) {
+        detector.attachVideo(videoSource);
+      }
     }
   }
 
   // --- V-Sign Gesture Event Handlers ---
   function handleVGestureDetected(data) {
     if (!settings.enabled || !settings.gestureEnabled) return;
-    if (visibilityState === 'animating') return;
+    if (stateManager.isAnimating()) return;
 
     flashHudVGesture();
 
-    if (visibilityState === 'visible') {
-      triggerDisappearance('v_gesture');
-    } else if (visibilityState === 'hidden') {
-      triggerReappearance('v_gesture');
+    const curr = stateManager.getState();
+    if (curr === window.VisibilityState.VISIBLE) {
+      const eff = settings.selectedDisappearEffect || 'magic-sparkle';
+      stateManager.disappear('v_gesture', eff);
+    } else if (curr === window.VisibilityState.HIDDEN) {
+      const eff = settings.selectedReappearEffect || 'magic-sparkle';
+      stateManager.reappear('v_gesture', eff);
     }
   }
 
@@ -107,74 +131,34 @@
     if (status.detected) {
       dot.className = 'snapmagic-hud-dot hand-detected';
       if (status.state === 'V_GESTURE_HOLDING') {
-        label.textContent = '✌️ Holding...';
+        const pct = Math.round((status.metrics ? status.metrics.holdProgress : 0) * 100);
+        label.textContent = `✌️ Hold ${pct}%`;
       } else if (status.state === 'TRIGGERED') {
         label.textContent = '✌️ V-Sign!';
+      } else if (status.state === 'WAITING_FOR_RELEASE') {
+        label.textContent = 'Lower Hand';
       } else {
         label.textContent = 'Hand Seen';
       }
     } else {
       dot.className = 'snapmagic-hud-dot';
-      label.textContent = visibilityState === 'hidden' ? 'Disguised' : 'Ready (✌️)';
+      const curState = stateManager.getState();
+      label.textContent = curState === window.VisibilityState.HIDDEN ? 'Disguised' : 'Ready (✌️)';
     }
   }
 
-  // --- Disappearance & Reappearance Workflows ---
-  function triggerDisappearance(source = 'manual') {
-    if (!localVideo) {
-      console.warn('[SnapMagic] Cannot disappear: No local video element detected.');
-      return;
-    }
-    if (visibilityState !== 'visible') return;
-
-    console.log(`[SnapMagic] ✨ Triggering magical disappearance (Source: ${source})`);
-    visibilityState = 'animating';
+  function handleVisibilityStateChange(newState) {
     updateHud();
-
-    // 1. Play procedural audio for selected effect
-    const disappearId = particles.registry ? particles.registry.selectedDisappearId : 'magic-sparkle';
-    audio.playDisappear(disappearId);
-
-    // 2. Start particle explosion
-    particles.startDisappear(localVideo, () => {
-      // 3. Mask video locally
-      adapter.hideLocalVideo(localVideo, localContainer);
-      visibilityState = 'hidden';
-      updateHud();
-      notifyStateChanged();
-    });
-  }
-
-  function triggerReappearance(source = 'manual') {
-    if (!localVideo) {
-      console.warn('[SnapMagic] Cannot reappear: No local video element detected.');
-      return;
-    }
-    if (visibilityState !== 'hidden') return;
-
-    console.log(`[SnapMagic] 🌟 Triggering magical reappearance (Source: ${source})`);
-    visibilityState = 'animating';
-    updateHud();
-
-    // 1. Play procedural audio for selected effect
-    const reappearId = particles.registry ? particles.registry.selectedReappearId : 'magic-sparkle';
-    audio.playReappear(reappearId);
-
-    // 2. Start reverse particle vortex
-    particles.startReappear(localVideo, () => {
-      // 3. Unmask video
-      adapter.restoreLocalVideo(localVideo, localContainer);
-      visibilityState = 'visible';
-      updateHud();
-      notifyStateChanged();
-    });
+    notifyStateChanged();
   }
 
   function notifyStateChanged() {
+    const outgoingInfo = adapter.getOutgoingStatus();
     chrome.runtime.sendMessage({
       action: 'STATE_CHANGED',
       enabled: settings.enabled,
-      visibilityState,
+      visibilityState: stateManager.getState(),
+      outgoingTransformed: outgoingInfo.transformed,
       platform: adapter.getPlatformName()
     }).catch(() => {});
   }
@@ -184,10 +168,13 @@
     (video, container) => {
       localVideo = video;
       localContainer = container;
+      stateManager.setElements(video, container);
       console.log('[SnapMagic] Attached to video stream.');
 
+      // Attach detector to unmasked raw feed if available, otherwise local video
       if (detector && settings.enabled && settings.gestureEnabled) {
-        detector.attachVideo(localVideo);
+        const videoSource = adapter.getRawCameraElement() || localVideo;
+        detector.attachVideo(videoSource);
       }
 
       attachHud(container);
@@ -195,6 +182,7 @@
     () => {
       localVideo = null;
       localContainer = null;
+      stateManager.setElements(null, null);
       if (detector) detector.stop();
       if (hudPill) {
         hudPill.remove();
@@ -208,20 +196,37 @@
 
     hudPill = document.createElement('div');
     hudPill.className = 'snapmagic-hud-pill';
-    hudPill.title = 'SnapMagic: Click to toggle disguise manually';
+    hudPill.title = 'SnapMagic: Click to toggle disguise | Right-click for emergency restore';
     hudPill.innerHTML = `
       <span class="snapmagic-hud-dot"></span>
       <span class="snapmagic-hud-text">SnapMagic</span>
+      <span class="snapmagic-hud-btn" id="snapmagic-hud-restore-btn" title="Emergency Restore">↺</span>
     `;
 
     // Click on HUD acts as a manual fail-safe recovery toggle
     hudPill.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (visibilityState === 'visible') {
-        triggerDisappearance('hud_click');
-      } else if (visibilityState === 'hidden') {
-        triggerReappearance('hud_click');
+      const curr = stateManager.getState();
+      if (curr === window.VisibilityState.VISIBLE) {
+        stateManager.disappear('hud_click', settings.selectedDisappearEffect);
+      } else if (curr === window.VisibilityState.HIDDEN) {
+        stateManager.reappear('hud_click', settings.selectedReappearEffect);
       }
+    });
+
+    // Emergency restore on button click or right click
+    const restoreBtn = hudPill.querySelector('#snapmagic-hud-restore-btn');
+    if (restoreBtn) {
+      restoreBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        stateManager.emergencyRestore('hud_restore_click');
+      });
+    }
+
+    hudPill.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      stateManager.emergencyRestore('hud_context_menu');
     });
 
     container.style.position = container.style.position || 'relative';
@@ -235,15 +240,20 @@
     const label = hudPill.querySelector('.snapmagic-hud-text');
     if (!dot || !label) return;
 
+    const curr = stateManager.getState();
+
     if (!settings.enabled || !settings.gestureEnabled) {
       dot.className = 'snapmagic-hud-dot disabled';
       label.textContent = 'Paused';
-    } else if (visibilityState === 'hidden') {
+    } else if (curr === window.VisibilityState.HIDDEN) {
       dot.className = 'snapmagic-hud-dot snapped';
       label.textContent = 'Disguised';
-    } else if (visibilityState === 'animating') {
+    } else if (stateManager.isAnimating()) {
       dot.className = 'snapmagic-hud-dot snapped';
       label.textContent = 'Casting...';
+    } else if (curr === window.VisibilityState.ERROR) {
+      dot.className = 'snapmagic-hud-dot error';
+      label.textContent = 'Error (Click to Reset)';
     } else {
       dot.className = 'snapmagic-hud-dot';
       label.textContent = 'Ready (✌️)';
@@ -261,47 +271,75 @@
     }
   }
 
-  // --- Chrome Runtime Message Listener (Popup & Shortcuts) ---
+  // --- Chrome Runtime Message Listener (Popup, Shortcuts, Test Lab) ---
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     switch (request.action) {
-      case 'GET_STATUS':
+      case 'GET_STATUS': {
+        const outStatus = adapter.getOutgoingStatus();
         sendResponse({
           platform: adapter.getPlatformName(),
           hasVideo: !!localVideo,
-          visibilityState,
+          visibilityState: stateManager.getState(),
+          outgoingTransformed: outStatus.transformed,
+          outgoingLabel: outStatus.label,
           detectorRunning: detector ? detector.isRunning : false,
+          detectorMetrics: detector ? detector.metrics : null,
           settings
         });
         break;
+      }
 
-      case 'TRIGGER_DISAPPEAR':
-        triggerDisappearance(request.source || 'popup');
-        sendResponse({ success: true, visibilityState: 'hidden' });
+      case 'TRIGGER_DISAPPEAR': {
+        const eff = request.effectId || settings.selectedDisappearEffect;
+        const ok = stateManager.disappear(request.source || 'popup', eff);
+        sendResponse({ success: ok, visibilityState: stateManager.getState() });
         break;
+      }
 
-      case 'TRIGGER_REAPPEAR':
-        triggerReappearance(request.source || 'popup');
-        sendResponse({ success: true, visibilityState: 'visible' });
+      case 'TRIGGER_REAPPEAR': {
+        const eff = request.effectId || settings.selectedReappearEffect;
+        const ok = stateManager.reappear(request.source || 'popup', eff);
+        sendResponse({ success: ok, visibilityState: stateManager.getState() });
         break;
+      }
 
-      case 'SET_GESTURE_STATE':
+      case 'EMERGENCY_RESTORE': {
+        stateManager.emergencyRestore(request.source || 'popup_restore');
+        sendResponse({ success: true, visibilityState: stateManager.getState() });
+        break;
+      }
+
+      case 'SET_GESTURE_STATE': {
         settings.gestureEnabled = request.gestureEnabled;
         applySettings();
         sendResponse({ success: true });
         break;
+      }
 
-      case 'TEST_PREVIEW_EFFECT':
+      case 'TRIGGER_MANUAL_GESTURE': {
+        if (detector) {
+          detector.triggerManual(request.source || 'manual_test');
+          sendResponse({ success: true });
+        } else {
+          sendResponse({ success: false, reason: 'detector_not_initialized' });
+        }
+        break;
+      }
+
+      case 'TEST_PREVIEW_EFFECT': {
         if (localVideo) {
-          if (request.effect === 'disappear') {
-            particles.startDisappear(localVideo);
-            audio.playDisappear();
+          const eff = request.effectId || settings.selectedDisappearEffect;
+          if (request.mode === 'reappear') {
+            particles.startReappear(localVideo, null, eff);
+            audio.playReappear(eff);
           } else {
-            particles.startReappear(localVideo);
-            audio.playReappear();
+            particles.startDisappear(localVideo, null, eff);
+            audio.playDisappear(eff);
           }
         }
         sendResponse({ success: true });
         break;
+      }
     }
     return true;
   });

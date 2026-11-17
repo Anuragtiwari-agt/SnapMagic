@@ -3,7 +3,9 @@
  * The video disintegrates into crackling fire sparks, flames, and rising golden embers.
  */
 
-class FireDisintegrationEffect extends BaseMagicEffect {
+var _BaseEffect = (typeof BaseMagicEffect !== 'undefined') ? BaseMagicEffect : ((typeof globalThis !== 'undefined' && globalThis.BaseMagicEffect) ? globalThis.BaseMagicEffect : null);
+if (!_BaseEffect && typeof require !== 'undefined') { _BaseEffect = require('./base-effect.js').BaseMagicEffect; }
+class FireDisintegrationEffect extends _BaseEffect {
   constructor() {
     super({
       id: 'fire-disintegration',
@@ -29,6 +31,7 @@ class FireDisintegrationEffect extends BaseMagicEffect {
   playDisappear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const count = Math.floor(Math.max(80, Math.min(450, (rect.width * rect.height * 0.0035) * (this.settings.density / 80))));
     
@@ -63,7 +66,7 @@ class FireDisintegrationEffect extends BaseMagicEffect {
 
     const animate = () => {
       if (!this.active) return;
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       for (let i = this.embers.length - 1; i >= 0; i--) {
@@ -111,6 +114,7 @@ class FireDisintegrationEffect extends BaseMagicEffect {
   playAppear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const count = Math.floor(Math.max(90, Math.min(480, (rect.width * rect.height * 0.0035) * (this.settings.density / 80))));
     
@@ -141,7 +145,7 @@ class FireDisintegrationEffect extends BaseMagicEffect {
 
     const animate = () => {
       if (!this.active) return;
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       let allArrived = true;
@@ -183,4 +187,8 @@ class FireDisintegrationEffect extends BaseMagicEffect {
   }
 }
 
-window.FireDisintegrationEffect = FireDisintegrationEffect;
+if (typeof window !== "undefined") { window.FireDisintegrationEffect = FireDisintegrationEffect; }
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { FireDisintegrationEffect };
+}

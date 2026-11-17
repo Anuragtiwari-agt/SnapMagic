@@ -3,7 +3,9 @@
  * Cyberpunk chromatic aberration, horizontal scan slice displacement, and matrix block corruption.
  */
 
-class DigitalGlitchEffect extends BaseMagicEffect {
+var _BaseEffect = (typeof BaseMagicEffect !== 'undefined') ? BaseMagicEffect : ((typeof globalThis !== 'undefined' && globalThis.BaseMagicEffect) ? globalThis.BaseMagicEffect : null);
+if (!_BaseEffect && typeof require !== 'undefined') { _BaseEffect = require('./base-effect.js').BaseMagicEffect; }
+class DigitalGlitchEffect extends _BaseEffect {
   constructor() {
     super({
       id: 'digital-glitch',
@@ -29,6 +31,7 @@ class DigitalGlitchEffect extends BaseMagicEffect {
   playDisappear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const startTime = performance.now();
 
@@ -54,7 +57,7 @@ class DigitalGlitchEffect extends BaseMagicEffect {
       const elapsed = currentTime - startTime;
       const progress = Math.min(1.0, elapsed / dur);
 
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       // 1. Draw horizontal glitch scan slices across video rect
@@ -108,6 +111,7 @@ class DigitalGlitchEffect extends BaseMagicEffect {
   playAppear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const startTime = performance.now();
 
@@ -135,7 +139,7 @@ class DigitalGlitchEffect extends BaseMagicEffect {
       const elapsed = currentTime - startTime;
       const globalProgress = Math.min(1.0, elapsed / dur);
 
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       let allArrived = true;
@@ -177,4 +181,8 @@ class DigitalGlitchEffect extends BaseMagicEffect {
   }
 }
 
-window.DigitalGlitchEffect = DigitalGlitchEffect;
+if (typeof window !== "undefined") { window.DigitalGlitchEffect = DigitalGlitchEffect; }
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { DigitalGlitchEffect };
+}

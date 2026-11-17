@@ -3,7 +3,9 @@
  * Futuristic holographic emitter projection, CRT horizontal scanlines, and laser beam de-rezzing.
  */
 
-class HologramEffect extends BaseMagicEffect {
+var _BaseEffect = (typeof BaseMagicEffect !== 'undefined') ? BaseMagicEffect : ((typeof globalThis !== 'undefined' && globalThis.BaseMagicEffect) ? globalThis.BaseMagicEffect : null);
+if (!_BaseEffect && typeof require !== 'undefined') { _BaseEffect = require('./base-effect.js').BaseMagicEffect; }
+class HologramEffect extends _BaseEffect {
   constructor() {
     super({
       id: 'hologram',
@@ -28,6 +30,7 @@ class HologramEffect extends BaseMagicEffect {
   playDisappear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const startTime = performance.now();
 
@@ -36,7 +39,7 @@ class HologramEffect extends BaseMagicEffect {
       const elapsed = currentTime - startTime;
       const progress = Math.min(1.0, elapsed / dur);
 
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       const alpha = (1 - progress);
@@ -96,6 +99,7 @@ class HologramEffect extends BaseMagicEffect {
   playAppear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const startTime = performance.now();
 
@@ -104,7 +108,7 @@ class HologramEffect extends BaseMagicEffect {
       const elapsed = currentTime - startTime;
       const progress = Math.min(1.0, elapsed / dur);
 
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       const alpha = Math.min(1.0, progress * 1.5);
@@ -155,4 +159,8 @@ class HologramEffect extends BaseMagicEffect {
   }
 }
 
-window.HologramEffect = HologramEffect;
+if (typeof window !== "undefined") { window.HologramEffect = HologramEffect; }
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { HologramEffect };
+}

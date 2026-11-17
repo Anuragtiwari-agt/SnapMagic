@@ -6,8 +6,8 @@
 /* Hidden video styling - hides visually while keeping WebRTC video decoding active for MediaPipe */
 .snapmagic-video-hidden {
   opacity: 0 !important;
-  visibility: hidden !important;
-  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.4s !important;
+  visibility: visible !important; /* Kept visible so Chromium compositor continues decoding camera frames */
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
   pointer-events: none !important;
 }
 

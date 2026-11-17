@@ -661,6 +661,41 @@ input:checked + .slider:before {
   color: #fff;
 }
 
+.btn-danger {
+  background: rgba(229, 9, 37, 0.15);
+  border: 1px solid rgba(229, 9, 37, 0.45);
+  color: #ff4d62;
+  font-size: 11px;
+  padding: 8px 10px;
+}
+
+.btn-danger:hover {
+  background: rgba(229, 9, 37, 0.28);
+  border-color: #E50925;
+  color: #ffffff;
+}
+
+.btn-brand {
+  background: linear-gradient(135deg, #E50925, #B20710);
+  border: 1px solid rgba(229, 9, 37, 0.5);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(229, 9, 37, 0.35);
+}
+
+.btn-brand:hover {
+  background: linear-gradient(135deg, #FF1F3A, #E50925);
+  box-shadow: 0 6px 18px rgba(229, 9, 37, 0.5);
+  transform: translateY(-1px);
+}
+
+.status-span-full {
+  grid-column: 1 / -1;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 6px;
+  margin-top: 2px;
+}
+
 .btn-block {
   width: 100%;
 }

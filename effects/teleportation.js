@@ -3,7 +3,9 @@
  * Hyper-energy sci-fi light column flashes as vertical quantum beam particles disintegrate the video.
  */
 
-class TeleportationEffect extends BaseMagicEffect {
+var _BaseEffect = (typeof BaseMagicEffect !== 'undefined') ? BaseMagicEffect : ((typeof globalThis !== 'undefined' && globalThis.BaseMagicEffect) ? globalThis.BaseMagicEffect : null);
+if (!_BaseEffect && typeof require !== 'undefined') { _BaseEffect = require('./base-effect.js').BaseMagicEffect; }
+class TeleportationEffect extends _BaseEffect {
   constructor() {
     super({
       id: 'teleportation',
@@ -28,6 +30,7 @@ class TeleportationEffect extends BaseMagicEffect {
   playDisappear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const count = Math.floor(Math.max(60, Math.min(260, (rect.width * 0.4) * (this.settings.density / 80))));
     const startTime = performance.now();
@@ -53,7 +56,7 @@ class TeleportationEffect extends BaseMagicEffect {
       const elapsed = currentTime - startTime;
       const progress = Math.min(1.0, elapsed / dur);
 
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       // 1. Vertical Energy Beam Core
@@ -103,6 +106,7 @@ class TeleportationEffect extends BaseMagicEffect {
   playAppear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const count = Math.floor(Math.max(60, Math.min(260, (rect.width * 0.4) * (this.settings.density / 80))));
     const startTime = performance.now();
@@ -127,7 +131,7 @@ class TeleportationEffect extends BaseMagicEffect {
       const elapsed = currentTime - startTime;
       const progress = Math.min(1.0, elapsed / dur);
 
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       // Descending beam flash
@@ -173,4 +177,8 @@ class TeleportationEffect extends BaseMagicEffect {
   }
 }
 
-window.TeleportationEffect = TeleportationEffect;
+if (typeof window !== "undefined") { window.TeleportationEffect = TeleportationEffect; }
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { TeleportationEffect };
+}

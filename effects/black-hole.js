@@ -3,7 +3,9 @@
  * Gravitational singularity pulls video into a cosmic vortex with a glowing relativistic accretion disk.
  */
 
-class BlackHoleEffect extends BaseMagicEffect {
+var _BaseEffect = (typeof BaseMagicEffect !== 'undefined') ? BaseMagicEffect : ((typeof globalThis !== 'undefined' && globalThis.BaseMagicEffect) ? globalThis.BaseMagicEffect : null);
+if (!_BaseEffect && typeof require !== 'undefined') { _BaseEffect = require('./base-effect.js').BaseMagicEffect; }
+class BlackHoleEffect extends _BaseEffect {
   constructor() {
     super({
       id: 'black-hole',
@@ -28,6 +30,7 @@ class BlackHoleEffect extends BaseMagicEffect {
   playDisappear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const count = Math.floor(Math.max(90, Math.min(450, (rect.width * rect.height * 0.003) * (this.settings.density / 80))));
     const cx = rect.left + rect.width / 2;
@@ -57,7 +60,7 @@ class BlackHoleEffect extends BaseMagicEffect {
       const elapsed = currentTime - startTime;
       const progress = Math.min(1.0, elapsed / dur);
 
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       // 1. Accretion Disk Ring
@@ -115,6 +118,7 @@ class BlackHoleEffect extends BaseMagicEffect {
   playAppear(rect, options = {}, onComplete) {
     this.cleanup();
     this.active = true;
+    rect = this.normalizeRect(rect);
     const dur = (options.duration || this.settings.duration) * 1000;
     const count = Math.floor(Math.max(90, Math.min(450, (rect.width * rect.height * 0.003) * (this.settings.density / 80))));
     const cx = rect.left + rect.width / 2;
@@ -145,7 +149,7 @@ class BlackHoleEffect extends BaseMagicEffect {
       const elapsed = currentTime - startTime;
       const globalProgress = Math.min(1.0, elapsed / dur);
 
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.clearCanvas();
       this.ctx.globalCompositeOperation = 'lighter';
 
       // Accretion flare
@@ -191,4 +195,8 @@ class BlackHoleEffect extends BaseMagicEffect {
   }
 }
 
-window.BlackHoleEffect = BlackHoleEffect;
+if (typeof window !== "undefined") { window.BlackHoleEffect = BlackHoleEffect; }
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { BlackHoleEffect };
+}

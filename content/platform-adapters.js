@@ -8,10 +8,23 @@ class MeetingPlatformAdapter {
   constructor() {
     this.platform = this.detectPlatform();
     this.localVideoElement = null;
+    this.rawCameraElement = null;
     this.localTileContainer = null;
     this.observer = null;
+    this.isOutgoingTransformed = false;
     this.onVideoFound = () => {};
     this.onVideoLost = () => {};
+
+    // Listen for status from MAIN world camera interceptor
+    if (typeof window !== 'undefined') {
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.source === 'SNAPMAGIC_INTERCEPTOR') {
+          this.isOutgoingTransformed = !!e.data.outgoingTransformed;
+        }
+      });
+      // Ping interceptor for initial status
+      window.postMessage({ source: 'SNAPMAGIC_CONTENT', action: 'QUERY_STATUS' }, '*');
+    }
   }
 
   detectPlatform() {
@@ -24,6 +37,17 @@ class MeetingPlatformAdapter {
 
   getPlatformName() {
     return this.platform;
+  }
+
+  getOutgoingStatus() {
+    return {
+      transformed: this.isOutgoingTransformed,
+      label: this.isOutgoingTransformed ? 'Outgoing Stream Transformed' : 'Local Masking (Reload for Outgoing Stream)'
+    };
+  }
+
+  getRawCameraElement() {
+    return document.getElementById('snapmagic-raw-camera') || this.localVideoElement;
   }
 
   /**
