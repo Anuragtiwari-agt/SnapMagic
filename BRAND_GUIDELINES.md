@@ -4,11 +4,11 @@
 
 ## 1. Brand Identity Overview
 
-**SnapMagic** is a gesture-controlled Chrome extension that allows users to disappear and reappear during Google Meet and Microsoft Teams calls with a finger snap.
+**SnapMagic** is a gesture-controlled Chrome extension that allows users to disappear and reappear during Google Meet and Microsoft Teams calls with a Two-Finger V gesture (Peace Sign ✌️).
 
 The brand identity communicates:
 - **Magic & Mystery**: Cosmic energy, transformation, and celestial sparkles.
-- **Finger Snapping & Motion**: Kinetic momentum, tactile friction release, dynamic vortex aperture.
+- **Gesture Kinetic Motion**: Dynamic vortex aperture, celestial starburst, and energy arcs.
 - **Technology & Innovation**: Clean geometric sans typography, precision vectors, and pure functional minimalism.
 - **Authority & Speed**: Bold high-contrast red, deep black, and pure white palette.
 

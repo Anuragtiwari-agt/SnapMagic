@@ -90,7 +90,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Camera acquisition for Step 2
   async function startCameraTest() {
     try {
-      snapHint.textContent = 'CAMERA CONNECTED - TRY SNAPPING YOUR FINGERS!';
+      snapHint.textContent = 'CAMERA CONNECTED - SHOW THE V SIGN (✌️)!';
       snapHint.style.color = '#FFFFFF';
       const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
       webcamStream = stream;

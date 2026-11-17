@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SnapMagic – Gesture Disappear & Reappear",
   "version": "1.1.0",
-  "description": "Magically disappear and reappear in Google Meet and Microsoft Teams with a real-time finger snap gesture or shortcut.",
+  "description": "Magically disappear and reappear in Google Meet and Microsoft Teams with a real-time two-finger V gesture (peace sign ✌️) or shortcut.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",

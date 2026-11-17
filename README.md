@@ -1,14 +1,16 @@
-# SnapMagic ✨
-> **Gesture-Based Disappearance & Reappearance Chrome Extension with Dedicated Effects Studio for Google Meet & Microsoft Teams**
+# SnapMagic ✌️✨
+> **Two-Finger V-Gesture Disappearance & Reappearance Chrome Extension with Dedicated Effects Studio for Google Meet & Microsoft Teams**
 
-SnapMagic is a Google Chrome Extension (Manifest V3) that empowers users to control their appearance during online video meetings with a natural **finger snap** gesture in front of their webcam.
+SnapMagic is a modern Google Chrome Extension (Manifest V3) that empowers users to control their appearance during online video meetings with a natural **Two-Finger V gesture (Peace Sign ✌️)** in front of their webcam.
 
-Attending a video call and need to step away or make a dramatic exit? Snap your fingers: your video feed instantly disintegrates into a sparkling, glowing cloud of celestial particles, blazing fire embers, or a cosmic black hole and vanishes behind a magical disguise. Snap your fingers again: the animation reverses and reconstitutes your video feed in real time.
+Attending a video call and need to step away or make a dramatic exit? Show the V sign: your video feed instantly disintegrates into a sparkling, glowing cloud of celestial particles, blazing fire embers, or a cosmic black hole and vanishes behind a magical disguise. Show the V sign again: the animation reverses and reconstitutes your video feed in real time.
 
 ---
 
 ## 🌟 Key Highlights
 
+- **Natural Two-Finger V Gesture (Peace Sign ✌️)**: Real-time hand recognition powered by locally bundled MediaPipe Hands tracking 21 3D landmarks. Accurately verifies index and middle finger extension, ring and pinky folding, and thumb tucking.
+- **Robust Invariance**: Operates seamlessly with palm facing the camera OR back of the hand facing the camera, and tolerates hand rotation, tilt, and varying camera distances.
 - **Dedicated Effects Studio**: A full-page visual dashboard (`studio/studio.html`) where users can browse, search, filter, preview, favorite, and tune 10 distinct disappearance and reappearance animations.
 - **10 Cinematic Disappearance & Matching Reappearance Effects**:
   1. ✨ **Magic Sparkle**: Classic glowing purple, blue, and starlight particles scattering outward and converging inward.
@@ -22,29 +24,34 @@ Attending a video call and need to step away or make a dramatic exit? Snap your 
   9. 🌟 **Golden Dust**: Luxurious cinematic stardust with sparkling champagne halos and celestial dispersion.
   10. 🌐 **Hologram Fade**: Futuristic holographic scanlines, projection jitter, and light-beam dematerialization.
 - **Independent Effect Pairing**: Choose different disappearance and reappearance effects independently (e.g. disappear with *Fire* and return with *Teleportation*).
-- **Custom Parameter Inspector**: Tune duration, particle density, size, animation speed, glow intensity, color pickers, and sound volume.
-- **Preset Import & Export**: Back up and share custom effect presets via JSON file export/import.
-- **Natural Finger-Snap Recognition**: Powered by locally bundled MediaPipe Hands tracking 21 3D landmarks. Analyzes biomechanical friction contact, separation velocity, and knuckle retraction.
-- **Meeting Stream Integrity**: Never breaks WebRTC peer connections or disconnects camera hardware. Only masks the local presentation tile while keeping frames decoding for instant reappearance.
+- **Reliable Gesture State Machine**:
+  - `WAITING_FOR_HAND` $\to$ `HAND_DETECTED` $\to$ `V_GESTURE_HOLDING` $\to$ `TRIGGERED` $\to$ `WAITING_FOR_RELEASE` $\to$ `COOLDOWN`.
+  - Holding the gesture indefinitely will **never** rapidly oscillate or multi-trigger.
+  - Requires hand lowering or finger relaxation to re-arm for the next trigger.
+- **Meeting Stream Integrity**: Never breaks WebRTC peer connections or disconnects camera hardware. Masks only the local presentation tile while keeping frames decoding for instant reappearance.
 - **Procedural Audio Synthesizer**: Built-in Web Audio API sound generator that crafts custom audio profiles for each effect (crackling fire, ice shatter, glitch chirps, sub-bass vortex, quantum beams).
-- **Interactive Gesture Studio**: Dedicated built-in test laboratory (`test-room/test-room.html`) with real-time hand skeleton overlay and velocity meters.
+- **Interactive V-Gesture Studio**: Dedicated built-in test laboratory (`test-room/test-room.html`) with real-time hand skeleton overlay, hold progress arcs, and V-spread angle meters.
 - **Independent Keyboard Controls**: Seamless fallback via standard browser shortcuts (`Alt+Shift+D`, `Alt+Shift+R`, `Alt+Shift+S`).
 
 ---
 
-## 🎮 How It Works
+## ✌️ How It Works
 
-### The Gesture Kinematics
-1. **Preparation / Contact**: Press the tip of your thumb (landmark 4) and middle finger (landmark 12) firmly together.
-2. **Release / Snap**: Rapidly slide the middle finger off the thumb towards the base of your palm.
-3. **Detection**: SnapMagic measures normalized scale-invariant distance, separation velocity, and thenar retraction within a 100ms window, triggering the event while rejecting ordinary hand waving or pointing.
+### The Two-Finger V Gesture Kinematics
+1. **Extend Index & Middle**: Point your index finger (landmarks 5-8) and middle finger (landmarks 9-12) upward in a 'V' shape.
+2. **Fold Ring, Pinky & Thumb**: Fold your ring finger (landmarks 13-16), little finger (landmarks 17-20), and thumb across your palm.
+3. **Hold Steady (~0.35s)**: Hold the gesture steady in front of the webcam. The hold progress meter charges and activates the selected disappearance effect!
+4. **Lower Hand to Reset**: Lower your hand or relax your fingers. When you show the V sign again, your video feed reappears!
 
 ```
-       [Thumb Tip] 4 ● ------- ● 12 [Middle Tip]
-                       \       /
-                        \     /  (Rapid release & slide to palm)
-                         ● - ●
-                        2     0 [Wrist]
+       [Index Tip] 8 ●           ● 12 [Middle Tip]
+                      \         /
+                       ●       ●   (V-Spread Angle: 8° - 65°)
+                        \     /
+                         ● - ● 9 [Knuckle]
+                         5   |
+                             ● 0 [Wrist]
+               (Ring & Pinky tightly folded into palm)
 ```
 
 ---
@@ -81,9 +88,9 @@ SnapMagic/
 ├── content/
 │   ├── audio-effects.js              # Procedural Web Audio API sound synthesizer
 │   ├── particle-engine.js            # Modular effects dispatcher & Canvas engine
-│   ├── gesture-detector.js           # MediaPipe kinematics snap detection
+│   ├── gesture-detector.js           # Two-Finger V-Sign recognition & state machine
 │   ├── platform-adapters.js          # Google Meet & MS Teams self-view adapters
-│   ├── content.js                    # Content coordinator & HUD manager
+│   ├── content.js                    # Content coordinator & floating HUD manager
 │   └── content.css                   # Glassmorphic HUD & video disguise styles
 ├── effects/
 │   ├── base-effect.js                # Base class and shared mathematical utilities
@@ -103,21 +110,25 @@ SnapMagic/
 │   ├── studio.css                    # Futuristic dark-theme styling & layout
 │   └── studio.js                     # Studio interactive controller & tuning inspector
 ├── popup/
-│   ├── popup.html                    # Dashboard layout & live preview stage
-│   ├── popup.css                     # Futuristic dark UI styling
+│   ├── popup.html                    # Dashboard layout, V-gesture instructions & preview
+│   ├── popup.css                     # Futuristic dark UI styling with red accents
 │   └── popup.js                      # Settings sync & interactive canvas controller
 ├── test-room/
-│   ├── test-room.html                # Standalone testing playground
+│   ├── test-room.html                # V-Gesture Testing Studio & telemetry lab
 │   ├── test-room.css                 # Telemetry dashboard styles
-│   └── test-room.js                  # Webcam acquisition & skeleton renderer
+│   └── test-room.js                  # Real-time skeleton overlay & kinematics analyzer
+├── onboarding/
+│   ├── onboarding.html               # Branded step-by-step introduction wizard
+│   ├── onboarding.css                # Onboarding layout & animations
+│   └── onboarding.js                 # Interactive permission, gesture test & effects picker
+├── assets/
+│   └── branding/                     # Brand logos, icons, badges & animations
 ├── lib/
 │   └── mediapipe/                    # Vendored offline MediaPipe Hands WASM assets
 ├── icons/                            # High-res extension icons (16, 32, 48, 128)
-├── scripts/
-│   └── generate-icons.js             # Pure Node.js PNG icon generator
 ├── INSTALLATION.md                   # Quick-start installation instructions
 ├── ARCHITECTURE.md                   # In-depth architectural & kinematic specifications
-└── TESTING.md                        # Comprehensive testing guide & test matrix
+└── TESTING.md                        # Comprehensive 15-scenario testing guide
 ```
 
 ---
@@ -128,4 +139,4 @@ SnapMagic/
 2. Open Google Chrome and navigate to `chrome://extensions`.
 3. Enable **Developer mode** (top right switch).
 4. Click **Load unpacked** and select the `SnapMagic` directory.
-5. SnapMagic will automatically launch the **Gesture Testing Studio** so you can practice your snap before your next meeting!
+5. SnapMagic will automatically launch the onboarding wizard and **V-Gesture Testing Studio** so you can practice your V gesture before your next meeting!

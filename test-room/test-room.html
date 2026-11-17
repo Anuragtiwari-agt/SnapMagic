@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SnapMagic – Gesture Testing Studio</title>
+  <title>SnapMagic – V-Gesture Testing Studio</title>
   <link rel="icon" type="image/png" href="../assets/branding/icons/icon32.png">
   <link rel="stylesheet" href="../styles/design-tokens.css">
   <link rel="stylesheet" href="../styles/branding.css">
@@ -17,8 +17,8 @@
       <div class="brand">
         <img src="../assets/branding/logo/snapmagic-symbol.svg" alt="SnapMagic" class="logo">
         <div>
-          <h1>Snap<span style="color: #E50925;">Magic</span> Gesture Studio</h1>
-          <p>Real-time Hand Kinematics &amp; Disappearance Simulator</p>
+          <h1>Snap<span style="color: #E50925;">Magic</span> V-Gesture Studio</h1>
+          <p>Real-time Peace Sign (✌️) Recognition &amp; Disappearance Simulator</p>
         </div>
       </div>
       <div class="header-badges">
@@ -61,43 +61,54 @@
       <aside class="telemetry-panel">
         <!-- Kinematics Card -->
         <div class="panel-card">
-          <h2>Gesture Kinematics Telemetry</h2>
+          <h2>V-Sign Kinematics Telemetry</h2>
           <div class="metric-row">
             <span class="metric-label">Gesture State</span>
             <span class="metric-val highlight" id="kinematic-state">IDLE</span>
           </div>
           <div class="metric-row">
-            <span class="metric-label">Thumb-Middle Distance</span>
+            <span class="metric-label">Hold Progress</span>
             <div class="meter-bar-wrap">
-              <div class="meter-bar" id="meter-distance" style="width: 0%"></div>
+              <div class="meter-bar" id="meter-hold" style="width: 0%"></div>
             </div>
-            <span class="meter-num" id="num-distance">0.00</span>
+            <span class="meter-num" id="num-hold">0%</span>
           </div>
           <div class="metric-row">
-            <span class="metric-label">Release Velocity</span>
+            <span class="metric-label">V-Spread Angle</span>
             <div class="meter-bar-wrap">
-              <div class="meter-bar velocity" id="meter-velocity" style="width: 0%"></div>
+              <div class="meter-bar velocity" id="meter-angle" style="width: 0%"></div>
             </div>
-            <span class="meter-num" id="num-velocity">0.00</span>
+            <span class="meter-num" id="num-angle">0°</span>
           </div>
           <div class="metric-row">
-            <span class="metric-label">Snaps Recorded</span>
-            <span class="metric-val" id="snap-count">0</span>
+            <span class="metric-label">Fingers Extended</span>
+            <span class="metric-val" id="finger-extended-val" style="color: #10b981;">Index: ✗ | Mid: ✗</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Fingers Folded</span>
+            <span class="metric-val" id="finger-folded-val" style="color: #a855f7;">Ring: ✗ | Pinky: ✗</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Triggers Recorded</span>
+            <span class="metric-val" id="gesture-count">0</span>
           </div>
         </div>
 
         <!-- Gesture Guide Card -->
         <div class="panel-card">
-          <h2>How to Snap Magic</h2>
+          <h2>How to Cast V-Magic (✌️)</h2>
           <ol class="snap-steps">
             <li>
-              <strong>Pinch & Contact:</strong> Press the tips of your thumb and middle finger firmly together in front of your webcam.
+              <strong>Extend Index &amp; Middle:</strong> Form a clean 'V' peace sign pointing upward in front of your camera.
             </li>
             <li>
-              <strong>High-Velocity Snap:</strong> Slide your middle finger off the thumb rapidly towards the base of your palm.
+              <strong>Fold Ring &amp; Pinky:</strong> Keep ring, little finger, and thumb tucked inward (works palm-facing or back-facing).
             </li>
             <li>
-              <strong>Watch the Magic:</strong> Your video feed disintegrates into glowing particles! Snap again to reappear!
+              <strong>Hold Steady (~0.35s):</strong> Hold the V-sign steady. Your video disintegrates into glowing particles!
+            </li>
+            <li>
+              <strong>Lower Hand to Reset:</strong> Drop your hand or relax your fingers, then show the V-sign again to reappear!
             </li>
           </ol>
         </div>
@@ -111,6 +122,13 @@
               <span id="tune-sens-val">70%</span>
             </div>
             <input type="range" id="tune-sensitivity" min="20" max="100" value="70">
+          </div>
+          <div class="tune-row">
+            <div class="tune-label">
+              <span>Hold Duration</span>
+              <span id="tune-hold-val">350ms</span>
+            </div>
+            <input type="range" id="tune-hold" min="200" max="900" step="50" value="350">
           </div>
           <div class="tune-row">
             <div class="tune-label">

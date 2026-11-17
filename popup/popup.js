@@ -19,6 +19,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const sliderSensitivity = document.getElementById('slider-sensitivity');
   const valSensitivity = document.getElementById('val-sensitivity');
+  const sliderHold = document.getElementById('slider-hold');
+  const valHold = document.getElementById('val-hold');
   const sliderCooldown = document.getElementById('slider-cooldown');
   const valCooldown = document.getElementById('val-cooldown');
   const sliderIntensity = document.getElementById('slider-intensity');
@@ -56,6 +58,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (settings.sensitivity) {
     sliderSensitivity.value = settings.sensitivity;
     valSensitivity.textContent = `${settings.sensitivity}%`;
+  }
+  if (settings.holdDuration && sliderHold) {
+    sliderHold.value = settings.holdDuration;
+    valHold.textContent = `${settings.holdDuration}ms`;
   }
   if (settings.cooldown) {
     sliderCooldown.value = settings.cooldown;
@@ -135,6 +141,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   sliderSensitivity.addEventListener('change', async () => {
     await chrome.storage.sync.set({ sensitivity: parseInt(sliderSensitivity.value, 10) });
   });
+
+  if (sliderHold) {
+    sliderHold.addEventListener('input', () => {
+      valHold.textContent = `${sliderHold.value}ms`;
+    });
+    sliderHold.addEventListener('change', async () => {
+      await chrome.storage.sync.set({ holdDuration: parseInt(sliderHold.value, 10) });
+    });
+  }
 
   sliderCooldown.addEventListener('input', () => {
     valCooldown.textContent = `${(sliderCooldown.value / 1000).toFixed(1)}s`;

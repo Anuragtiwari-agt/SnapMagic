@@ -44,6 +44,17 @@
       </div>
     </section>
 
+    <!-- V-Gesture Visual Instruction Card -->
+    <section class="card gesture-instruction-card">
+      <div class="instruction-content">
+        <span class="gesture-icon-badge">✌️</span>
+        <div class="instruction-text">
+          <strong>Show the V sign with two fingers</strong>
+          <span>Hold for a split-second to activate your magic</span>
+        </div>
+      </div>
+    </section>
+
     <!-- Status Overview Card -->
     <section class="card status-card">
       <div class="status-grid">
@@ -58,7 +69,7 @@
           </span>
         </div>
         <div class="status-item">
-          <span class="status-label">Gesture Engine</span>
+          <span class="status-label">V-Gesture Engine</span>
           <span class="status-value status-pill" id="gesture-val">
             <span class="status-dot ready"></span> Active
           </span>
@@ -101,27 +112,41 @@
         <span class="section-title">Gesture & Effects Tuning</span>
       </div>
 
-      <!-- Detection Sensitivity -->
+      <!-- V-Sign Detection Sensitivity -->
       <div class="control-row">
         <div class="control-label-wrap">
-          <label for="slider-sensitivity">Snap Sensitivity</label>
-          <span class="control-val" id="val-sensitivity">70%</span>
+          <label for="slider-sensitivity">V-Sign Sensitivity</label>
+          <span class="control-val" id="val-sensitivity">75%</span>
         </div>
-        <input type="range" id="slider-sensitivity" min="20" max="100" value="70" class="styled-slider">
+        <input type="range" id="slider-sensitivity" min="30" max="100" value="75" class="styled-slider">
         <div class="range-marks">
-          <span>Precise</span>
+          <span>Strict</span>
           <span>Balanced</span>
-          <span>Instant</span>
+          <span>Fast</span>
+        </div>
+      </div>
+
+      <!-- Gesture Hold Duration -->
+      <div class="control-row">
+        <div class="control-label-wrap">
+          <label for="slider-hold">Gesture Hold Duration</label>
+          <span class="control-val" id="val-hold">350ms</span>
+        </div>
+        <input type="range" id="slider-hold" min="200" max="900" step="50" value="350" class="styled-slider">
+        <div class="range-marks">
+          <span>Quick (200ms)</span>
+          <span>Stable (350ms)</span>
+          <span>Deliberate (900ms)</span>
         </div>
       </div>
 
       <!-- Cooldown Threshold -->
       <div class="control-row">
         <div class="control-label-wrap">
-          <label for="slider-cooldown">Snap Cooldown</label>
-          <span class="control-val" id="val-cooldown">1.4s</span>
+          <label for="slider-cooldown">Gesture Cooldown</label>
+          <span class="control-val" id="val-cooldown">1.2s</span>
         </div>
-        <input type="range" id="slider-cooldown" min="600" max="3000" step="100" value="1400" class="styled-slider">
+        <input type="range" id="slider-cooldown" min="600" max="3000" step="100" value="1200" class="styled-slider">
       </div>
 
       <!-- Particle Intensity -->

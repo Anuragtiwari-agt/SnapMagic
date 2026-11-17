@@ -7,7 +7,8 @@ const DEFAULT_SETTINGS = {
   enabled: true,
   gestureEnabled: true,
   sensitivity: 70, // 1 to 100
-  cooldown: 1400, // ms between snap triggers
+  holdDuration: 350, // ms hold duration for V-gesture (200 to 900ms)
+  cooldown: 1400, // ms between gesture triggers
   particleIntensity: 80, // 20 to 150
   particleTheme: 'violet', // 'violet', 'cyan', 'gold', 'emerald'
   selectedDisappearEffect: 'magic-sparkle',

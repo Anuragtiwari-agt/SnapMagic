@@ -42,25 +42,25 @@ This guide walks you through installing and testing SnapMagic as an unpacked Goo
 
 ## 🧪 Verifying the Installation
 
-### 1. Standalone Gesture Testing Studio
-Upon installation, SnapMagic automatically opens the **Gesture Studio** (`test-room/test-room.html`). If not, you can open it anytime:
+### 1. Standalone V-Gesture Testing Studio
+Upon installation, SnapMagic automatically opens the **V-Gesture Studio** (`test-room/test-room.html`). If not, you can open it anytime:
 1. Click the puzzle icon (Extensions) in Chrome's top bar and pin **SnapMagic**.
 2. Click the SnapMagic icon to open the popup dashboard.
 3. Click the **🚀 Open Gesture Studio Playground** button at the bottom.
 4. Allow camera permissions when prompted.
 5. Bring your hand into the webcam frame. You will see:
-   - Live purple skeleton bones and blue joint circles.
-   - Real-time kinematic tracking meters for finger distance and velocity.
-   - Practice snapping your thumb and middle finger!
+   - Live skeleton bones with green highlights on extended index and middle fingers.
+   - Real-time kinematic tracking meters for hold progress and V-spread angle.
+   - Practice showing the Two-Finger V sign (✌️)!
 
 ### 2. Testing on Google Meet
 1. Open [Google Meet](https://meet.google.com).
 2. Start or join an "Instant Meeting".
 3. Notice the small **✨ SnapMagic** floating HUD pill attached to your self-view tile in the top-right corner.
-4. Snap your fingers in front of your camera:
-   - The magical particle burst will ignite!
+4. Show the Two-Finger V sign (✌️) in front of your camera:
+   - The selected particle burst will ignite!
    - Your local tile will smoothly fade out and display the cosmic disguise badge.
-5. Snap your fingers again:
+5. Lower your hand, then show the V sign again:
    - The reverse particle vortex converges and restores your video feed seamlessly.
 
 ### 3. Testing on Microsoft Teams
@@ -90,6 +90,6 @@ If you prefer custom hotkeys or if `Alt+Shift+D` conflicts with existing OS shor
 | Issue | Resolution |
 |---|---|
 | **Camera denied in Test Room** | Click the lock/tune icon on the left of the Chrome address bar, ensure Camera is set to "Allow", and click "Restart Camera". |
-| **Snaps not triggering easily** | Open the extension popup and increase **Snap Sensitivity** to 80%–90%. Ensure good lighting on your hand. |
-| **Snaps triggering too frequently** | Increase the **Snap Cooldown** slider in the popup to 1.8s–2.2s. |
+| **Gesture not triggering easily** | Open the extension popup and increase **V-Sign Sensitivity** to 80%–90%, or decrease **Hold Duration** to 250ms. Ensure good lighting on your hand. |
+| **Gesture triggering too frequently** | Increase the **Hold Duration** slider to 450ms–600ms, or increase **Gesture Cooldown** to 1.8s–2.2s. |
 | **Video stays hidden after tab reload** | SnapMagic will auto-reset visibility upon meeting page refresh, or press `Alt+Shift+R` to force restore. |

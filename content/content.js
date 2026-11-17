@@ -56,6 +56,9 @@
     if (detector) {
       detector.setSensitivity(settings.sensitivity);
       detector.setCooldown(settings.cooldown);
+      if (settings.holdDuration && detector.setHoldDuration) {
+        detector.setHoldDuration(settings.holdDuration);
+      }
       if (!settings.enabled || !settings.gestureEnabled) {
         detector.stop();
       } else if (localVideo && !detector.isRunning) {
@@ -67,12 +70,13 @@
   }
 
   function initializeDetector() {
-    detector = new window.SnapGestureDetector({
+    detector = new window.VGestureDetector({
       sensitivity: settings.sensitivity,
+      holdDuration: settings.holdDuration || 350,
       cooldown: settings.cooldown,
-      onSnap: handleSnapDetected,
+      onGestureTrigger: handleVGestureDetected,
       onHandStatus: handleHandStatus,
-      onError: (err) => console.warn('[SnapMagic] Detector warning:', err)
+      onError: (err) => console.warn('[SnapMagic V-Detector] Warning:', err)
     });
 
     if (settings.enabled && settings.gestureEnabled && localVideo) {
@@ -80,17 +84,17 @@
     }
   }
 
-  // --- Hand Gesture Event Handlers ---
-  function handleSnapDetected(data) {
+  // --- V-Sign Gesture Event Handlers ---
+  function handleVGestureDetected(data) {
     if (!settings.enabled || !settings.gestureEnabled) return;
     if (visibilityState === 'animating') return;
 
-    flashHudSnap();
+    flashHudVGesture();
 
     if (visibilityState === 'visible') {
-      triggerDisappearance('gesture');
+      triggerDisappearance('v_gesture');
     } else if (visibilityState === 'hidden') {
-      triggerReappearance('gesture');
+      triggerReappearance('v_gesture');
     }
   }
 
@@ -102,10 +106,16 @@
 
     if (status.detected) {
       dot.className = 'snapmagic-hud-dot hand-detected';
-      label.textContent = 'Hand Seen';
+      if (status.state === 'V_GESTURE_HOLDING') {
+        label.textContent = '✌️ Holding...';
+      } else if (status.state === 'TRIGGERED') {
+        label.textContent = '✌️ V-Sign!';
+      } else {
+        label.textContent = 'Hand Seen';
+      }
     } else {
       dot.className = 'snapmagic-hud-dot';
-      label.textContent = visibilityState === 'hidden' ? 'Disguised' : 'SnapMagic';
+      label.textContent = visibilityState === 'hidden' ? 'Disguised' : 'Ready (✌️)';
     }
   }
 
@@ -236,18 +246,18 @@
       label.textContent = 'Casting...';
     } else {
       dot.className = 'snapmagic-hud-dot';
-      label.textContent = 'SnapReady';
+      label.textContent = 'Ready (✌️)';
     }
   }
 
-  function flashHudSnap() {
+  function flashHudVGesture() {
     if (!hudPill) return;
     const dot = hudPill.querySelector('.snapmagic-hud-dot');
     const label = hudPill.querySelector('.snapmagic-hud-text');
     if (dot && label) {
       dot.className = 'snapmagic-hud-dot snapped';
-      label.textContent = '⚡ SNAP!';
-      setTimeout(() => updateHud(), 800);
+      label.textContent = '✌️ V-SIGN!';
+      setTimeout(() => updateHud(), 900);
     }
   }
 

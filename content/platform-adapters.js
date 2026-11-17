@@ -225,9 +225,9 @@ class MeetingPlatformAdapter {
       badge.className = 'snapmagic-hidden-badge';
       badge.innerHTML = `
         <div class="snapmagic-badge-content">
-          <div class="snapmagic-badge-icon">✨</div>
+          <div class="snapmagic-badge-icon">✌️</div>
           <div class="snapmagic-badge-text">SnapMagic Disguise Active</div>
-          <div class="snapmagic-badge-hint">Snap fingers to reappear</div>
+          <div class="snapmagic-badge-hint">Show V sign (✌️) to reappear</div>
         </div>
       `;
       container.appendChild(badge);

@@ -199,6 +199,46 @@ body::-webkit-scrollbar-thumb:hover {
   color: var(--text-secondary);
 }
 
+/* --- V-Gesture Visual Instruction Card --- */
+.gesture-instruction-card {
+  background: linear-gradient(135deg, rgba(229, 9, 37, 0.16) 0%, rgba(18, 18, 26, 0.8) 100%);
+  border-color: rgba(229, 9, 37, 0.35);
+  padding: 10px 14px;
+}
+
+.instruction-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gesture-icon-badge {
+  font-size: 26px;
+  filter: drop-shadow(0 0 8px rgba(229, 9, 37, 0.6));
+  animation: sm-gesture-bob 2.4s infinite ease-in-out;
+}
+
+.instruction-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.instruction-text strong {
+  font-size: 12px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.instruction-text span {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+@keyframes sm-gesture-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(4deg); }
+}
+
 /* --- Status Card --- */
 .status-grid {
   display: grid;

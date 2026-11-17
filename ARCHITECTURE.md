@@ -1,6 +1,6 @@
 # SnapMagic – System Architecture & Technical Specifications
 
-This document provides a comprehensive technical overview of the SnapMagic architecture, detailing the data flow, computer vision kinematics, canvas rendering engine, platform adapters, and WebRTC preservation strategy.
+This document provides a comprehensive technical overview of the SnapMagic architecture, detailing the data flow, computer vision kinematics, Two-Finger V Gesture recognition algorithms, canvas rendering engine, platform adapters, and WebRTC preservation strategy.
 
 ---
 
@@ -15,8 +15,8 @@ graph TD
 
     subgraph Content Script Layer
         Adapter["MeetingPlatformAdapter\n(Multi-tier Selector & Observer)"]
-        Detector["SnapGestureDetector\n(MediaPipe Hands 21 Landmarks)"]
-        Kinematics["Kinematics Engine\n(Friction Contact & Velocity Slide)"]
+        Detector["VGestureDetector\n(MediaPipe Hands 21 Landmarks)"]
+        Kinematics["V-Sign Kinematics Engine\n(Invariance & Spread Angle Geometry)"]
         Audio["MagicAudioSynthesizer\n(Web Audio API)"]
         Particles["MagicParticleEngine\n(60 FPS HTML5 Canvas)"]
         Coordinator["Content Coordinator\n(content.js)"]
@@ -26,7 +26,8 @@ graph TD
     subgraph Background & Extension UI
         Worker["Background Service Worker\n(background.js)"]
         Storage["chrome.storage.sync\n(User Preferences)"]
-        Popup["Popup Dashboard\n(Canvas FX Preview & Controls)"]
+        Popup["Popup Dashboard\n(V-Gesture Guide, Hold Slider & FX)"]
+        Studio["Effects Studio\n(10 Effects Library & Presets)"]
         Shortcuts["Chrome Commands API\n(Alt+Shift+D / Alt+Shift+R)"]
     end
 
@@ -34,7 +35,7 @@ graph TD
     Adapter -->|Mirrored Video Element| LocalVideo
     LocalVideo -->|Direct Frame Stream| Detector
     Detector --> Kinematics
-    Kinematics -->|Snap Event| Coordinator
+    Kinematics -->|Stable V-Gesture Event| Coordinator
     Coordinator --> Particles
     Coordinator --> Audio
     Coordinator --> HUD
@@ -42,6 +43,7 @@ graph TD
 
     Storage <-->|Sync| Coordinator
     Storage <-->|Sync| Popup
+    Storage <-->|Sync| Studio
     Shortcuts --> Worker
     Worker -->|Message Passing| Coordinator
     Popup -->|Manual Override| Coordinator
@@ -49,41 +51,78 @@ graph TD
 
 ---
 
-## 1. Gesture Kinematics & Biomechanical Modeling
+## 1. Two-Finger V Gesture (Peace Sign ✌️) Biomechanical Modeling
 
-Finger snapping is fundamentally different from a simple hand wave, pinch, or fist clench. A true finger snap relies on three distinct physical phases:
+The Two-Finger V Sign (Peace Sign) is characterized by extended index and middle fingers, folded ring and little fingers, and a tucked thumb. SnapMagic detects this gesture accurately while rejecting random hand waving, open palms, fists, thumbs-up, and single pointing fingers.
 
-### A. Friction Preparation (Pinch Phase)
-- The user presses the palmar pad of the thumb tip (**Landmark 4**) against the middle finger tip (**Landmark 12**).
-- The normalized Euclidean distance between landmark 4 and landmark 12 is calculated relative to palm scale $S_{palm}$:
-  $$S_{palm} = \text{distance}(\text{Wrist}_0, \text{MiddleKnuckle}_9)$$
-  $$D_{norm}(t) = \frac{\text{distance}(\text{Thumb}_4(t), \text{Middle}_{12}(t))}{S_{palm}}$$
-- When $D_{norm}(t) < \text{threshold}_{pinch}$ ($\approx 0.28$) for at least two consecutive frames, the state machine transitions from `IDLE` to `PINCHING`.
+### A. Coordinate Scale Normalization
+To achieve distance-invariance (working whether the hand is close to or far from the webcam), all Euclidean measurements are normalized by the palm scale $S_{palm}$:
+$$S_{palm} = \text{distance}(\text{Wrist}_0, \text{MiddleKnuckle}_9)$$
 
-### B. High-Velocity Release & Palm Impact (Snap Phase)
-- Under pressure, the middle finger slides off the thumb pad at high velocity.
-- The separation velocity $V_{sep}(t)$ is computed over the recent sliding window:
-  $$V_{sep}(t) = \frac{D_{norm}(t) - D_{norm}(t - \Delta t)}{\Delta t}$$
-- Crucial Differentiating Signature: As the middle finger snaps off the thumb, the middle finger tip accelerates downward directly towards the fleshy thenar eminence / thumb base (**Landmark 2**) and wrist (**Landmark 0**):
-  $$\text{distance}(\text{Middle}_{12}, \text{ThumbBase}_2) \searrow \text{decreases sharply}$$
-- This retraction check prevents false positives from simply opening a pinched hand or pointing a finger outward.
+### B. Invariant Finger Extension Check
+Unlike naive algorithms that check if landmark $y$ coordinates are smaller than knuckle $y$ coordinates (which fails if the hand is tilted or inverted), SnapMagic checks the straightness ratio and the extension distance:
+1. **Index Finger**:
+   $$\text{extensionRatio}_{index} = \frac{\text{dist}(\text{MCP}_5, \text{Tip}_8)}{\text{dist}(\text{MCP}_5, \text{PIP}_6) + \text{dist}(\text{PIP}_6, \text{DIP}_7) + \text{dist}(\text{DIP}_7, \text{Tip}_8)}$$
+   $$\text{distFromWrist}_{norm} = \frac{\text{dist}(\text{Wrist}_0, \text{Tip}_8)}{S_{palm}} \ge 1.15$$
+   The finger is classified as extended if $\text{extensionRatio} \ge 0.78$ and $\text{distFromWrist}_{norm} \ge 1.15$.
+2. **Middle Finger**:
+   Calculated identically for landmarks $\text{MCP}_9 \to \text{Tip}_{12}$.
 
-### C. Cooldown Period
-- Upon confirmation of the snap kinematics signature, the event `SNAP_DETECTED` is emitted.
-- The detector enters `COOLDOWN` for $1400\text{ms}$ (user adjustable between $600\text{ms}$ and $3000\text{ms}$) to prevent rebound or multi-triggering from a single gesture.
+### C. Invariant Finger Folding Check
+1. **Ring Finger**:
+   $$\text{distFromWrist}_{norm} = \frac{\text{dist}(\text{Wrist}_0, \text{Tip}_{16})}{S_{palm}} \le 1.10$$
+   $$\text{distFromMCP}_{norm} = \frac{\text{dist}(\text{MCP}_{13}, \text{Tip}_{16})}{S_{palm}} \le 0.70$$
+2. **Pinky Finger**:
+   $$\text{distFromWrist}_{norm} = \frac{\text{dist}(\text{Wrist}_0, \text{Tip}_{20})}{S_{palm}} \le 1.05$$
+   $$\text{distFromMCP}_{norm} = \frac{\text{dist}(\text{MCP}_{17}, \text{Tip}_{20})}{S_{palm}} \le 0.65$$
+3. **Thumb Folding**:
+   $$\text{dist}(\text{Tip}_4, \text{IndexMCP}_5) / S_{palm} \le 0.85 \quad\text{or}\quad \text{dist}(\text{Tip}_4, \text{RingMCP}_{13}) / S_{palm} \le 0.85$$
+
+### D. V-Shape Geometry & Angular Separation
+To ensure the index and middle fingers form a distinct 'V' rather than being pressed together (which would resemble a salute or two-finger point):
+1. **Angular Spread $\theta_V$**:
+   $$\vec{v}_{index} = \text{Tip}_8 - \text{MCP}_5, \quad \vec{v}_{middle} = \text{Tip}_{12} - \text{MCP}_9$$
+   $$\theta_V = \arccos\left(\frac{\vec{v}_{index} \cdot \vec{v}_{middle}}{\|\vec{v}_{index}\| \|\vec{v}_{middle}\|}\right)$$
+   $$\text{Valid V range: } 8^\circ \le \theta_V \le 65^\circ$$
+2. **Fingertip Separation**:
+   $$\frac{\text{dist}(\text{Tip}_8, \text{Tip}_{12})}{S_{palm}} \ge 0.22$$
+
+### E. Orientation Invariance (Palm-Facing & Back-Facing)
+By computing the cross product between the palm vectors:
+$$\vec{u} = \text{IndexMCP}_5 - \text{Wrist}_0, \quad \vec{v} = \text{PinkyMCP}_{17} - \text{Wrist}_0$$
+$$\vec{N}_{palm} = \vec{u} \times \vec{v}$$
+The $z$-component of $\vec{N}_{palm}$ indicates whether the palm or the back of the hand is facing the camera. The extension and fold constraints are symmetric under reflection and operate accurately regardless of palm facing direction.
 
 ---
 
-## 2. WebRTC Stream & Camera Hardware Preservation
+## 2. Gesture State Machine & Release-to-Retrigger Invariant
+
+To satisfy the requirement that a single hold does not rapidly oscillate, and that disappearing and reappearing requires distinct intentional actions, SnapMagic implements a 5-state automaton:
+
+```mermaid
+stateDiagram-v2
+    [*] --> WAITING_FOR_HAND
+    WAITING_FOR_HAND --> HAND_DETECTED : Hand landmark visible
+    HAND_DETECTED --> WAITING_FOR_HAND : Hand leaves frame
+    HAND_DETECTED --> V_GESTURE_HOLDING : Valid V-Sign detected
+    V_GESTURE_HOLDING --> HAND_DETECTED : V-Sign broken before hold duration
+    V_GESTURE_HOLDING --> TRIGGERED : Hold duration elapsed (~350ms)
+    TRIGGERED --> WAITING_FOR_RELEASE : Action dispatched (Disappear/Reappear)
+    WAITING_FOR_RELEASE --> COOLDOWN : Hand lowered / fingers relaxed
+    COOLDOWN --> WAITING_FOR_HAND : Cooldown period elapsed (1.4s)
+```
+
+- **`WAITING_FOR_RELEASE`**: Crucial guard state. Even if the user keeps their fingers in a perfect V shape for 10 minutes, the state machine will **never** trigger a second time until the user lowers their hand or relaxes their fingers into an invalid gesture for at least 150ms.
+- **Configurable Hold Duration**: Users can configure the hold duration in the popup between 200ms and 900ms (default 350ms) to match their personal cadence.
+
+---
+
+## 3. WebRTC Stream & Camera Hardware Preservation
 
 A critical engineering requirement of SnapMagic is that **it must never disrupt the actual camera or WebRTC peer stream**.
 
-### Why Traditional Camera Muting Fails
-- Toggling the browser camera button stops the media track (`track.enabled = false` or `track.stop()`), which causes the meeting software to signal other participants that the user turned off their camera.
-- In many browsers and OSs (especially Windows), calling secondary `navigator.mediaDevices.getUserMedia` fails with an exclusive camera lock error if Google Meet or Teams has already claimed the camera.
-
 ### The SnapMagic Non-Destructive Invariant
-1. SnapMagic reads the video frames directly from the existing local `<video>` element on the webpage.
+1. SnapMagic reads video frames directly from the existing local `<video>` element on the meeting webpage.
 2. When the user "disappears", SnapMagic applies a specialized CSS class:
    ```css
    .snapmagic-video-hidden {
@@ -96,149 +135,13 @@ A critical engineering requirement of SnapMagic is that **it must never disrupt 
    - WebRTC packets continue flowing without reconnection hiccups.
    - The video decoder continues updating internal frame buffers in memory.
    - MediaPipe Hands continues analyzing incoming frames even while visually masked!
-   - When the user performs the second snap, the detector immediately recognizes the gesture and restores visibility instantly with zero video initialization lag!
+   - When the user performs the second V gesture, the detector immediately recognizes the gesture and restores visibility instantly with zero video initialization lag!
 
 ---
 
-## 3. Magical Particle Animation Engine
+## 4. Visual Particle Engine & Procedural Sound Synthesizer
 
-The particle engine runs on an isolated, hardware-accelerated full-screen HTML5 Canvas overlay (`z-index: 2147483640`) using `requestAnimationFrame`.
-
-### Disappearance Physics
-1. Bounding box coordinates of the target video are measured via `getBoundingClientRect()`.
-2. $N$ particles ($N = 80 \dots 650$, scaled by user intensity) are spawned uniformly across the video area.
-3. Each particle is assigned:
-   - Position $(x_0, y_0)$ within video bounds.
-   - Outward radial velocity $\vec{v}$ directed away from the video center with vortex curl angular velocity $\omega$:
-     $$\vec{v}' = R(\omega) \vec{v}$$
-   - Buoyant vertical float ($\Delta y < 0$) simulating hot celestial embers.
-   - Twinkle alpha decay $\alpha(t) = \alpha_0 - \delta_{decay} \cdot t$.
-4. Drawn with `globalCompositeOperation = 'lighter'` creating glowing additive light trails and diamond stars.
-
-### Reappearance Physics
-1. Particles spawn on an elliptical outer perimeter ring outside the video boundaries.
-2. Trajectories follow an inward cubic easing curve with spiral curvature:
-   $$\text{ease}(t) = 1 - (1 - t)^3$$
-3. As the inward stream reaches $80\%$ completion, an arrival starburst is ignited with rapid outward sparkling diamond glints.
-4. The local video element is unmasked synchronously as the arrival burst reaches maximum luminosity, creating the illusion that the user was reconstituted from the magical particles.
-
----
-
-## 4. Procedural Audio Synthesizer (Web Audio API)
-
-No external `.mp3` or `.wav` assets are used. All sounds are synthesized dynamically:
-- **Snap Transient**: A triangular oscillator with exponential pitch drop ($1400\text{Hz} \to 120\text{Hz}$ in $40\text{ms}$) simulating the physical snap percussion.
-- **Dissolving Shimmer**: White noise generated into an `AudioBuffer`, passed through a sweeping high-Q bandpass filter ($3200\text{Hz} \to 800\text{Hz}$).
-- **Magical Chimes**: Parallel sine oscillators tuned to an ethereal C# pentatonic scale ($1108\text{Hz}, 1318\text{Hz}, 1661\text{Hz}, 2217\text{Hz}, 2637\text{Hz}, 3322\text{Hz}$) with staggered attack and exponential decay.
-- **Reverse Vortex**: Inward frequency sweep from $220\text{Hz} \to 1480\text{Hz}$ with resonance crescendo followed by a crystalline bell chord.
-
----
-
-## 5. Platform DOM Adapters
-
-Meeting platforms dynamically inject, re-parent, and re-render participant tiles during layout changes.
-
-### Google Meet Adapter
-- Inspects selectors:
-  - `div[data-self-name] video`
-  - `div[data-allocation-index] video`
-  - `div[aria-label*="you" i] video`
-  - `video.Gv1Thf`
-- Heuristic fallback: Evaluates `transform` computed styles for `scaleX(-1)` or `matrix(-1, 0, ...)` (Google Meet mirrors local video by default; remote participants are never mirrored).
-
-### Microsoft Teams Adapter
-- Inspects selectors:
-  - `video[id*="local" i]`
-  - `video[id*="self" i]`
-  - `div[data-cid*="me" i] video`
-  - `div[id*="local-video" i] video`
-  - `div[aria-label*="me" i] video`
-
-### Dynamic Observation
-A persistent `MutationObserver` on `document.body` monitors subtree additions and attribute changes (`data-participant-id`, `class`, `style`). If Meet or Teams destroys and recreates the self-view element during a layout switch, SnapMagic automatically re-binds within one tick.
-
----
-
-## 6. Modular Effects Architecture (SnapMagic Effects Studio)
-
-The effects engine is decoupled from the gesture recognition pipeline using a modular plug-and-play architecture.
-
-```mermaid
-graph LR
-    Registry["EffectsRegistry"]
-    Base["BaseMagicEffect Interface"]
-    
-    E1["Magic Sparkle"]
-    E2["Fire Disintegration"]
-    E3["Ice Freeze"]
-    E4["Digital Glitch"]
-    E5["Smoke"]
-    E6["Black Hole"]
-    E7["Teleportation"]
-    E8["Pixel Disintegration"]
-    E9["Golden Dust"]
-    E10["Hologram Fade"]
-    ECustom["Custom Effects..."]
-
-    Base --> E1
-    Base --> E2
-    Base --> E3
-    Base --> E4
-    Base --> E5
-    Base --> E6
-    Base --> E7
-    Base --> E8
-    Base --> E9
-    Base --> E10
-    Base --> ECustom
-
-    E1 --> Registry
-    E2 --> Registry
-    E3 --> Registry
-    E4 --> Registry
-    E5 --> Registry
-    E6 --> Registry
-    E7 --> Registry
-    E8 --> Registry
-    E9 --> Registry
-    E10 --> Registry
-    ECustom --> Registry
-
-    Registry -->|Dispatch Disappear| Engine["MagicParticleEngine"]
-    Registry -->|Dispatch Reappear| Engine
-```
-
-### Common Interface Contract
-Every effect class extends `BaseMagicEffect` and implements five standardized lifecycle methods:
-- `initialize(canvas, ctx)`: Attaches the target rendering context and calculates resolution scaling.
-- `playDisappear(rect, options, onComplete)`: Executes the progressive visual disintegration of the target bounding box and invokes `onComplete` upon animation termination.
-- `playAppear(rect, options, onComplete)`: Executes the inward convergent reconstruction of the target bounding box.
-- `updateSettings(customSettings)`: Overrides default duration, particle density, size, speed, glow, or palette colors.
-- `cleanup()`: Cancels any active `requestAnimationFrame` IDs and clears canvas frame buffers.
-
-### Adding New Custom Effects
-Developers can add custom effects without modifying gesture detection or platform adapters by simply implementing a new subclass of `BaseMagicEffect`:
-
-```javascript
-class MatrixRainEffect extends BaseMagicEffect {
-  constructor() {
-    super({
-      id: 'matrix-rain',
-      name: 'Matrix Rain',
-      category: 'Sci-Fi',
-      icon: '🟩'
-    });
-  }
-
-  playDisappear(rect, options, onComplete) {
-    // Custom canvas animation loop
-  }
-
-  playAppear(rect, options, onComplete) {
-    // Custom canvas appearance loop
-  }
-}
-
-// Register into registry
-effectsRegistry.registerCustomEffect(new MatrixRainEffect());
-```
+- **Rendering Layer**: High-performance HTML5 `<canvas>` positioned over the meeting self-view tile with hardware-accelerated 2D context.
+- **Particle System**: 10 distinct particle simulations running at 60 FPS.
+- **Audio Synthesizer**: Web Audio API oscillator, noise buffer, and biquad filter nodes synthesize custom audio for each effect without external audio assets.
+- **Fail-Safe Mechanism**: The floating HUD pill and keyboard shortcuts (`Alt+Shift+D`, `Alt+Shift+R`, `Alt+Shift+S`) provide instant manual overrides.
