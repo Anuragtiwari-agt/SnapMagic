@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SnapMagic – Gesture Testing Studio</title>
+  <link rel="stylesheet" href="test-room.css">
+  <link rel="stylesheet" href="../content/content.css">
+</head>
+<body>
+  <div class="studio-layout">
+    <!-- Top Bar -->
+    <header class="studio-header">
+      <div class="brand">
+        <img src="../icons/icon48.png" alt="SnapMagic" class="logo">
+        <div>
+          <h1>SnapMagic Gesture Studio</h1>
+          <p>Real-time Hand Kinematics & Disappearance Simulator</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span class="badge" id="camera-status-badge">Camera: Initializing...</span>
+        <span class="badge" id="platform-badge">Mode: Interactive Lab</span>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="studio-main">
+      <!-- Left Column: Video Tile & Overlay -->
+      <section class="video-panel">
+        <div class="meeting-tile-container" id="meeting-tile-container">
+          <!-- Main Camera Video Feed -->
+          <video id="webcam-video" autoplay playsinline muted></video>
+          
+          <!-- Hand Landmark Debug Canvas -->
+          <canvas id="landmark-canvas"></canvas>
+
+          <!-- Status Overlay HUD -->
+          <div class="tile-hud" id="tile-hud">
+            <span class="hud-tag" id="hud-state-tag">WAITING FOR HAND</span>
+          </div>
+        </div>
+
+        <div class="video-controls-bar">
+          <button id="btn-toggle-camera" class="btn btn-outline">
+            <span>📷 Restart Camera</span>
+          </button>
+          <button id="btn-snap-disappear" class="btn btn-magic">
+            <span>✨ Force Disappear</span>
+          </button>
+          <button id="btn-snap-reappear" class="btn btn-magic-alt">
+            <span>🌟 Force Reappear</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Column: Kinematics Telemetry & Live Tuning -->
+      <aside class="telemetry-panel">
+        <!-- Kinematics Card -->
+        <div class="panel-card">
+          <h2>Gesture Kinematics Telemetry</h2>
+          <div class="metric-row">
+            <span class="metric-label">Gesture State</span>
+            <span class="metric-val highlight" id="kinematic-state">IDLE</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Thumb-Middle Distance</span>
+            <div class="meter-bar-wrap">
+              <div class="meter-bar" id="meter-distance" style="width: 0%"></div>
+            </div>
+            <span class="meter-num" id="num-distance">0.00</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Release Velocity</span>
+            <div class="meter-bar-wrap">
+              <div class="meter-bar velocity" id="meter-velocity" style="width: 0%"></div>
+            </div>
+            <span class="meter-num" id="num-velocity">0.00</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Snaps Recorded</span>
+            <span class="metric-val" id="snap-count">0</span>
+          </div>
+        </div>
+
+        <!-- Gesture Guide Card -->
+        <div class="panel-card">
+          <h2>How to Snap Magic</h2>
+          <ol class="snap-steps">
+            <li>
+              <strong>Pinch & Contact:</strong> Press the tips of your thumb and middle finger firmly together in front of your webcam.
+            </li>
+            <li>
+              <strong>High-Velocity Snap:</strong> Slide your middle finger off the thumb rapidly towards the base of your palm.
+            </li>
+            <li>
+              <strong>Watch the Magic:</strong> Your video feed disintegrates into glowing particles! Snap again to reappear!
+            </li>
+          </ol>
+        </div>
+
+        <!-- Live Tuning Parameters -->
+        <div class="panel-card">
+          <h2>Live Tuning</h2>
+          <div class="tune-row">
+            <div class="tune-label">
+              <span>Sensitivity</span>
+              <span id="tune-sens-val">70%</span>
+            </div>
+            <input type="range" id="tune-sensitivity" min="20" max="100" value="70">
+          </div>
+          <div class="tune-row">
+            <div class="tune-label">
+              <span>Cooldown</span>
+              <span id="tune-cool-val">1.4s</span>
+            </div>
+            <input type="range" id="tune-cooldown" min="600" max="3000" step="100" value="1400">
+          </div>
+          <div class="tune-row">
+            <div class="tune-label">
+              <span>Color Theme</span>
+            </div>
+            <div class="theme-pills">
+              <button class="pill-btn active" data-theme="violet">Violet</button>
+              <button class="pill-btn" data-theme="cyan">Cyan</button>
+              <button class="pill-btn" data-theme="gold">Gold</button>
+              <button class="pill-btn" data-theme="emerald">Emerald</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shortcut Reference -->
+        <div class="panel-card">
+          <h2>Keyboard Shortcuts</h2>
+          <div class="shortcut-list">
+            <div class="shortcut-item">
+              <span>Disappear</span>
+              <kbd>Alt + Shift + D</kbd>
+            </div>
+            <div class="shortcut-item">
+              <span>Reappear</span>
+              <kbd>Alt + Shift + R</kbd>
+            </div>
+            <div class="shortcut-item">
+              <span>Toggle Detection</span>
+              <kbd>Alt + Shift + S</kbd>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Scripts -->
+  <script src="../lib/mediapipe/hands.js"></script>
+  <script src="../effects/base-effect.js"></script>
+  <script src="../effects/magic-sparkle.js"></script>
+  <script src="../effects/fire-disintegration.js"></script>
+  <script src="../effects/ice-freeze.js"></script>
+  <script src="../effects/digital-glitch.js"></script>
+  <script src="../effects/smoke.js"></script>
+  <script src="../effects/black-hole.js"></script>
+  <script src="../effects/teleportation.js"></script>
+  <script src="../effects/pixel-disintegration.js"></script>
+  <script src="../effects/golden-dust.js"></script>
+  <script src="../effects/hologram.js"></script>
+  <script src="../effects/effects-registry.js"></script>
+  <script src="../content/audio-effects.js"></script>
+  <script src="../content/particle-engine.js"></script>
+  <script src="../content/gesture-detector.js"></script>
+  <script src="../content/platform-adapters.js"></script>
+  <script src="test-room.js"></script>
+</body>
+</html>

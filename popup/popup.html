@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SnapMagic Dashboard</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo-wrapper">
+          <img src="../icons/icon48.png" alt="SnapMagic" class="brand-icon">
+          <div class="logo-sparkle"></div>
+        </div>
+        <div class="brand-text">
+          <h1>SnapMagic</h1>
+          <span class="badge-version">v1.1 Pro</span>
+        </div>
+      </div>
+      <div class="master-toggle-wrap">
+        <label class="switch" title="Toggle SnapMagic on/off">
+          <input type="checkbox" id="master-toggle" checked>
+          <span class="slider round"></span>
+        </label>
+      </div>
+    </header>
+
+    <!-- Effects Studio Hero Card -->
+    <section class="card studio-banner-card">
+      <div class="banner-content">
+        <div class="banner-text">
+          <span class="banner-title">✨ Effects Studio</span>
+          <span class="banner-sub">10 Cinematic FX & Custom Presets</span>
+        </div>
+        <button id="btn-open-effects-studio" class="btn btn-magic">
+          <span>Open Studio ↗</span>
+        </button>
+      </div>
+      <div class="banner-active-row">
+        <span class="active-badge-item">💨 <span id="active-disappear-tag">Magic Sparkle</span></span>
+        <span class="active-badge-item">🌟 <span id="active-reappear-tag">Magic Sparkle</span></span>
+      </div>
+    </section>
+
+    <!-- Status Overview Card -->
+    <section class="card status-card">
+      <div class="status-grid">
+        <div class="status-item">
+          <span class="status-label">Platform</span>
+          <span class="status-value" id="platform-val">Detecting...</span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">Video Feed</span>
+          <span class="status-value status-pill" id="feed-val">
+            <span class="status-dot standby"></span> Searching
+          </span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">Gesture Engine</span>
+          <span class="status-value status-pill" id="gesture-val">
+            <span class="status-dot ready"></span> Active
+          </span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">Disguise</span>
+          <span class="status-value status-badge" id="visibility-val">Visible</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Preview Stage -->
+    <section class="card preview-card">
+      <div class="card-header">
+        <span class="section-title">Magical Particle Studio</span>
+        <span class="preview-hint">Live Preview</span>
+      </div>
+      <div class="preview-stage-wrap">
+        <canvas id="preview-canvas" width="310" height="130"></canvas>
+        <div class="preview-avatar" id="preview-avatar">
+          <div class="avatar-circle">
+            <span class="avatar-glyph">👤</span>
+          </div>
+          <span class="avatar-name">You (Local Feed)</span>
+        </div>
+      </div>
+      <div class="preview-actions">
+        <button id="btn-preview-disappear" class="btn btn-magic" title="Simulate Disappear">
+          <span>✨ Disappear</span>
+        </button>
+        <button id="btn-preview-reappear" class="btn btn-magic-outline" title="Simulate Reappear">
+          <span>🌟 Reappear</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Settings Controls -->
+    <section class="card controls-card">
+      <div class="card-header">
+        <span class="section-title">Gesture & Effects Tuning</span>
+      </div>
+
+      <!-- Detection Sensitivity -->
+      <div class="control-row">
+        <div class="control-label-wrap">
+          <label for="slider-sensitivity">Snap Sensitivity</label>
+          <span class="control-val" id="val-sensitivity">70%</span>
+        </div>
+        <input type="range" id="slider-sensitivity" min="20" max="100" value="70" class="styled-slider">
+        <div class="range-marks">
+          <span>Precise</span>
+          <span>Balanced</span>
+          <span>Instant</span>
+        </div>
+      </div>
+
+      <!-- Cooldown Threshold -->
+      <div class="control-row">
+        <div class="control-label-wrap">
+          <label for="slider-cooldown">Snap Cooldown</label>
+          <span class="control-val" id="val-cooldown">1.4s</span>
+        </div>
+        <input type="range" id="slider-cooldown" min="600" max="3000" step="100" value="1400" class="styled-slider">
+      </div>
+
+      <!-- Particle Intensity -->
+      <div class="control-row">
+        <div class="control-label-wrap">
+          <label for="slider-intensity">Particle Intensity</label>
+          <span class="control-val" id="val-intensity">80</span>
+        </div>
+        <input type="range" id="slider-intensity" min="30" max="140" value="80" class="styled-slider">
+      </div>
+
+      <!-- Particle Theme Selector -->
+      <div class="control-row">
+        <label class="control-subheading">Aura Color Palette</label>
+        <div class="theme-selector" id="theme-selector">
+          <button class="theme-btn active" data-theme="violet" title="Cosmic Violet">
+            <span class="theme-swatch violet"></span> Violet
+          </button>
+          <button class="theme-btn" data-theme="cyan" title="Cyber Cyan">
+            <span class="theme-swatch cyan"></span> Cyan
+          </button>
+          <button class="theme-btn" data-theme="gold" title="Starlight Gold">
+            <span class="theme-swatch gold"></span> Gold
+          </button>
+          <button class="theme-btn" data-theme="emerald" title="Emerald Mystic">
+            <span class="theme-swatch emerald"></span> Emerald
+          </button>
+        </div>
+      </div>
+
+      <!-- Sound Settings -->
+      <div class="control-row toggle-row">
+        <div class="control-text">
+          <span class="control-title">Synthesized Sound FX</span>
+          <span class="control-desc">Magical whoosh & chime bursts</span>
+        </div>
+        <label class="switch small">
+          <input type="checkbox" id="toggle-sound" checked>
+          <span class="slider round"></span>
+        </label>
+      </div>
+
+      <div class="control-row" id="volume-row">
+        <div class="control-label-wrap">
+          <label for="slider-volume">Sound Volume</label>
+          <span class="control-val" id="val-volume">75%</span>
+        </div>
+        <input type="range" id="slider-volume" min="5" max="100" value="75" class="styled-slider">
+      </div>
+    </section>
+
+    <!-- Fail-safe / Quick Actions -->
+    <section class="card quick-actions-card">
+      <div class="card-header">
+        <span class="section-title">Manual Override</span>
+      </div>
+      <div class="action-buttons-grid">
+        <button id="btn-live-disappear" class="btn btn-action">
+          <span>💨 Force Disappear</span>
+          <kbd>Alt+Shift+D</kbd>
+        </button>
+        <button id="btn-live-reappear" class="btn btn-action">
+          <span>✨ Force Reappear</span>
+          <kbd>Alt+Shift+R</kbd>
+        </button>
+      </div>
+    </section>
+
+    <!-- Footer Playground Launcher -->
+    <footer class="app-footer">
+      <button id="btn-open-effects-studio-footer" class="btn btn-magic btn-block">
+        <span>🎨 Open Effects Studio</span>
+      </button>
+      <button id="btn-open-test-room" class="btn btn-secondary btn-block">
+        <span>🚀 Open Gesture Studio Playground</span>
+      </button>
+      <div class="footer-note">
+        Works seamlessly on Google Meet & Microsoft Teams
+      </div>
+    </footer>
+  </div>
+
+  <script src="../content/audio-effects.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
