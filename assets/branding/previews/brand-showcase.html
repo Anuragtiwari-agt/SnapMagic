@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SnapMagic – Brand Identity & Logo Showcase</title>
+  <link rel="stylesheet" href="../../styles/design-tokens.css">
+  <link rel="stylesheet" href="../../styles/branding.css">
+  <link rel="stylesheet" href="../animation/logo-animation.css">
+  <style>
+    body {
+      background-color: var(--sm-bg-canvas);
+      background-image: 
+        radial-gradient(circle at 10% 10%, rgba(229, 9, 37, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 90% 85%, rgba(229, 9, 37, 0.08) 0%, transparent 45%);
+      color: var(--sm-text-primary);
+      font-family: var(--sm-font-family);
+      margin: 0;
+      padding: 40px;
+      line-height: 1.5;
+    }
+    .showcase-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+    header.showcase-header {
+      border-bottom: 1px solid var(--sm-border-subtle);
+      padding-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    h1 {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .section-title {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--sm-color-red);
+      margin-bottom: 16px;
+      font-weight: 700;
+    }
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--sm-bg-card);
+      border: 1px solid var(--sm-border-subtle);
+      border-radius: var(--sm-radius-md);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 200px;
+      text-align: center;
+      transition: all 0.25s ease;
+    }
+    .card:hover {
+      border-color: var(--sm-border-red);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+    }
+    .card.light-bg {
+      background: #FFFFFF;
+      color: #0B0B0D;
+    }
+    .card-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sm-text-muted);
+      margin-top: 14px;
+    }
+    .card.light-bg .card-label {
+      color: #555555;
+    }
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .swatch-card {
+      border-radius: var(--sm-radius-md);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      color: #FFFFFF;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    }
+    .icons-ladder {
+      display: flex;
+      align-items: flex-end;
+      gap: 24px;
+      justify-content: center;
+      background: var(--sm-bg-surface-1);
+      padding: 28px;
+      border-radius: var(--sm-radius-md);
+      border: 1px solid var(--sm-border-subtle);
+    }
+    .icon-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-box span {
+      font-size: 11px;
+      color: var(--sm-text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="showcase-container">
+    <header class="showcase-header">
+      <div>
+        <h1>SnapMagic Brand Identity</h1>
+        <p style="color: var(--sm-text-muted); margin: 0;">Official Logo System & Production Assets</p>
+      </div>
+      <div>
+        <a href="../../studio/studio.html" class="sm-btn-brand">Open Effects Studio</a>
+      </div>
+    </header>
+
+    <!-- Interactive Logo Animation Section -->
+    <section>
+      <div class="section-title">01. Dynamic Logo Assembly Animation</div>
+      <div class="card" style="padding: 40px; background: radial-gradient(circle at center, #181824 0%, #0B0B0D 100%);">
+        <div id="hero-animated-logo"></div>
+        <p class="card-label" style="margin-top: 20px;">Lightweight particle assembly into settled SnapMagic symbol</p>
+        <button id="btn-replay-anim" class="sm-btn-secondary" style="margin-top: 12px;">Replay Particle Assembly</button>
+      </div>
+    </section>
+
+    <!-- Logo Variations Grid -->
+    <section>
+      <div class="section-title">02. Required Logo Variations</div>
+      <div class="grid-cards">
+        <!-- Primary Horizontal Lockup -->
+        <div class="card" style="grid-column: span 2;">
+          <img src="../logo/snapmagic-horizontal.svg" alt="SnapMagic Horizontal" style="max-width: 90%; height: auto;">
+          <span class="card-label">Primary Horizontal Logo (Headers & Navigation)</span>
+        </div>
+
+        <!-- Vertical Lockup -->
+        <div class="card">
+          <img src="../logo/snapmagic-vertical.svg" alt="SnapMagic Vertical" style="max-height: 160px; width: auto;">
+          <span class="card-label">Vertical Stacked Logo (Onboarding & Splash)</span>
+        </div>
+
+        <!-- Symbol Only -->
+        <div class="card">
+          <img src="../logo/snapmagic-symbol.svg" alt="SnapMagic Symbol" style="width: 110px; height: 110px;">
+          <span class="card-label">Symbol Mark (App Icon & Compact UI)</span>
+        </div>
+
+        <!-- White on Dark -->
+        <div class="card">
+          <img src="../logo/snapmagic-white.svg" alt="SnapMagic White" style="width: 100px; height: 100px;">
+          <span class="card-label">Monochrome White (Dark Backgrounds)</span>
+        </div>
+
+        <!-- Black on Light -->
+        <div class="card light-bg">
+          <img src="../logo/snapmagic-black.svg" alt="SnapMagic Black" style="width: 100px; height: 100px;">
+          <span class="card-label">Monochrome Black (Light Backgrounds)</span>
+        </div>
+
+        <!-- Red Accent -->
+        <div class="card">
+          <img src="../logo/snapmagic-red.svg" alt="SnapMagic Red" style="width: 100px; height: 100px;">
+          <span class="card-label">Red Accent (#E50925)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Color Palette -->
+    <section>
+      <div class="section-title">03. Brand Color Palette</div>
+      <div class="swatch-grid">
+        <div class="swatch-card" style="background: #E50925;">
+          <span>Premium Red</span>
+          <span style="font-family: monospace; font-size: 14px;">#E50925</span>
+          <span style="font-size: 11px; opacity: 0.85;">RGB(229, 9, 37)</span>
+        </div>
+        <div class="swatch-card" style="background: #0B0B0D; border: 1px solid rgba(255,255,255,0.15);">
+          <span>Deep Black</span>
+          <span style="font-family: monospace; font-size: 14px;">#0B0B0D</span>
+          <span style="font-size: 11px; opacity: 0.85;">RGB(11, 11, 13)</span>
+        </div>
+        <div class="swatch-card" style="background: #FFFFFF; color: #0B0B0D;">
+          <span>Pure White</span>
+          <span style="font-family: monospace; font-size: 14px;">#FFFFFF</span>
+          <span style="font-size: 11px; color: #666;">RGB(255, 255, 255)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Icon Scale Ladder -->
+    <section>
+      <div class="section-title">04. Icon Scale Ladder (16px to 512px)</div>
+      <div class="icons-ladder">
+        <div class="icon-box">
+          <img src="../icons/icon16.png" alt="16px" width="16" height="16">
+          <span>16 px</span>
+        </div>
+        <div class="icon-box">
+          <img src="../icons/icon32.png" alt="32px" width="32" height="32">
+          <span>32 px</span>
+        </div>
+        <div class="icon-box">
+          <img src="../icons/icon48.png" alt="48px" width="48" height="48">
+          <span>48 px</span>
+        </div>
+        <div class="icon-box">
+          <img src="../icons/icon128.png" alt="128px" width="128" height="128">
+          <span>128 px</span>
+        </div>
+        <div class="icon-box">
+          <img src="../icons/icon512.png" alt="512px" width="160" height="160" style="border-radius: 36px;">
+          <span>512 px (Store Asset)</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="../animation/logo-animation.js"></script>
+  <script>
+    const anim = new SnapMagicLogoAnimation('#hero-animated-logo', { size: 130, autoPlay: true });
+    document.getElementById('btn-replay-anim').addEventListener('click', () => anim.play());
+  </script>
+</body>
+</html>

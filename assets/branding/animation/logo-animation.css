@@ -1,0 +1,100 @@
+/**
+ * SnapMagic - Logo Animation & Interactive Micro-interactions
+ * Lightweight, GPU-accelerated CSS keyframe animations for the SnapMagic brand symbol.
+ */
+
+/* Container for animated logo */
+.sm-animated-logo-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.sm-logo-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Base Logo SVG with subtle breathing glow */
+.sm-logo-base {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), filter 0.3s ease;
+}
+
+.sm-logo-base.settled {
+  animation: sm-logo-breathe 4s infinite ease-in-out;
+}
+
+/* Hover Pulse & Kinetic Rotation on interaction */
+.sm-animated-logo-wrap:hover .sm-logo-base {
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 18px rgba(229, 9, 37, 0.65));
+}
+
+/* Sparkle flare */
+.sm-logo-sparkle-burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 60%;
+  height: 60%;
+  transform: translate(-50%, -50%) scale(0);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, rgba(229, 9, 37, 0.6) 40%, rgba(229, 9, 37, 0) 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.sm-logo-sparkle-burst.flare {
+  animation: sm-flare-burst 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Keyframes */
+@keyframes sm-logo-breathe {
+  0%, 100% {
+    filter: drop-shadow(0 0 10px rgba(229, 9, 37, 0.35));
+    transform: translateY(0);
+  }
+  50% {
+    filter: drop-shadow(0 0 20px rgba(229, 9, 37, 0.65));
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes sm-flare-burst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 1;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.5);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.0);
+    opacity: 0;
+  }
+}
+
+@keyframes sm-particle-assemble {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-30deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.0) rotate(0deg);
+  }
+}

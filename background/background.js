@@ -30,10 +30,10 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   // Set initial badge
   updateBadge(updated.enabled);
 
-  // Open test room on first installation to introduce user to gesture magic
+  // Open branded onboarding wizard on first installation
   if (details.reason === 'install') {
-    const testRoomUrl = chrome.runtime.getURL('test-room/test-room.html');
-    chrome.tabs.create({ url: testRoomUrl });
+    const onboardingUrl = chrome.runtime.getURL('onboarding/onboarding.html');
+    chrome.tabs.create({ url: onboardingUrl });
   }
 });
 

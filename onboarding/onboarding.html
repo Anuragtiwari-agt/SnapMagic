@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome to SnapMagic – Onboarding</title>
+  <link rel="stylesheet" href="../styles/design-tokens.css">
+  <link rel="stylesheet" href="../styles/branding.css">
+  <link rel="stylesheet" href="../assets/branding/animation/logo-animation.css">
+  <link rel="stylesheet" href="onboarding.css">
+</head>
+<body>
+  <div class="onboarding-viewport">
+    <div class="onboarding-card">
+      <!-- Progress Bar -->
+      <div class="progress-track">
+        <div class="progress-bar" id="progress-bar" style="width: 25%;"></div>
+      </div>
+
+      <!-- Step Indicators -->
+      <div class="step-dots">
+        <span class="dot active" data-step="1">1</span>
+        <span class="dot" data-step="2">2</span>
+        <span class="dot" data-step="3">3</span>
+        <span class="dot" data-step="4">4</span>
+      </div>
+
+      <!-- Step 1: Welcome & Brand Intro -->
+      <div class="step-pane active" id="step-1">
+        <div class="logo-animation-container" id="welcome-logo-box"></div>
+        <h2>Welcome to SnapMagic</h2>
+        <p class="step-subtitle">Control your appearance in Google Meet &amp; Microsoft Teams with a simple finger snap in front of your camera.</p>
+
+        <div class="feature-bullets">
+          <div class="feature-item">
+            <span class="feature-icon">✨</span>
+            <div class="feature-text">
+              <strong>Magical Disappearance</strong>
+              <span>Dissolve your video feed into particles with one finger snap.</span>
+            </div>
+          </div>
+          <div class="feature-item">
+            <span class="feature-icon">🌟</span>
+            <div class="feature-text">
+              <strong>Instant Reappearance</strong>
+              <span>Snap again to reform your video without disconnecting your meeting call.</span>
+            </div>
+          </div>
+          <div class="feature-item">
+            <span class="feature-icon">🔒</span>
+            <div class="feature-text">
+              <strong>100% Private &amp; Offline</strong>
+              <span>All computer vision processing runs locally in your browser.</span>
+            </div>
+          </div>
+        </div>
+
+        <button class="sm-btn-brand btn-next" data-next="2">
+          <span>Get Started &rarr;</span>
+        </button>
+      </div>
+
+      <!-- Step 2: Camera Permission & Gesture Test -->
+      <div class="step-pane" id="step-2">
+        <h2>Webcam &amp; Snap Test</h2>
+        <p class="step-subtitle">SnapMagic requires webcam access to track hand gestures. Practice your finger snap below!</p>
+
+        <div class="camera-test-box" id="camera-test-box">
+          <video id="onboarding-video" autoplay playsinline muted></video>
+          <div class="snap-hint-tag" id="onboarding-snap-hint">WAITING FOR CAMERA...</div>
+        </div>
+
+        <div class="snap-guide-bar">
+          <div class="guide-step">
+            <span class="guide-num">1</span>
+            <span>Pinch thumb &amp; middle finger</span>
+          </div>
+          <div class="guide-step">
+            <span class="guide-num">2</span>
+            <span>Slide off rapidly into palm</span>
+          </div>
+          <div class="guide-step">
+            <span class="guide-num">3</span>
+            <span>Magic triggers!</span>
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button class="sm-btn-secondary btn-prev" data-prev="1">Back</button>
+          <button class="sm-btn-brand btn-next" data-next="3" id="btn-perm-continue">
+            <span>Continue to Effects &rarr;</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3: First-Effect Selection -->
+      <div class="step-pane" id="step-3">
+        <h2>Choose Your Signature Effect</h2>
+        <p class="step-subtitle">Select the animation you'd like SnapMagic to cast when you snap your fingers.</p>
+
+        <div class="effects-picker-grid" id="onboarding-effects-grid">
+          <!-- Populated by onboarding.js -->
+        </div>
+
+        <div class="btn-group">
+          <button class="sm-btn-secondary btn-prev" data-prev="2">Back</button>
+          <button class="sm-btn-brand btn-next" data-next="4">
+            <span>Confirm &amp; Finish &rarr;</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 4: Completion Screen -->
+      <div class="step-pane" id="step-4">
+        <div class="completion-symbol">
+          <img src="../assets/branding/logo/snapmagic-symbol.svg" alt="SnapMagic" width="96" height="96">
+        </div>
+        <h2>You are Ready to Cast Magic!</h2>
+        <p class="step-subtitle">SnapMagic is active. Next time you join a Google Meet or Microsoft Teams call, just snap your fingers!</p>
+
+        <div class="shortcut-reminder-card">
+          <div class="shortcut-row">
+            <span>Keyboard Fallback:</span>
+            <kbd>Alt + Shift + D</kbd>
+          </div>
+          <div class="shortcut-row">
+            <span>Effects Studio:</span>
+            <span>10 Effects, live presets &amp; custom tuning</span>
+          </div>
+        </div>
+
+        <div class="completion-actions">
+          <button class="sm-btn-brand" id="btn-finish-studio">
+            <span>🎨 Open Effects Studio</span>
+          </button>
+          <button class="sm-btn-secondary" id="btn-finish-test">
+            <span>🚀 Open Gesture Studio</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/branding/animation/logo-animation.js"></script>
+  <script src="../effects/base-effect.js"></script>
+  <script src="../effects/magic-sparkle.js"></script>
+  <script src="../effects/fire-disintegration.js"></script>
+  <script src="../effects/ice-freeze.js"></script>
+  <script src="../effects/digital-glitch.js"></script>
+  <script src="../effects/smoke.js"></script>
+  <script src="../effects/black-hole.js"></script>
+  <script src="../effects/teleportation.js"></script>
+  <script src="../effects/pixel-disintegration.js"></script>
+  <script src="../effects/golden-dust.js"></script>
+  <script src="../effects/hologram.js"></script>
+  <script src="../effects/effects-registry.js"></script>
+  <script src="onboarding.js"></script>
+</body>
+</html>

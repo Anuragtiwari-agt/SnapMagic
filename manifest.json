@@ -68,8 +68,11 @@
       "resources": [
         "lib/mediapipe/*",
         "icons/*",
+        "assets/*",
+        "styles/*",
         "effects/*",
         "studio/*",
+        "onboarding/*",
         "test-room/*"
       ],
       "matches": [

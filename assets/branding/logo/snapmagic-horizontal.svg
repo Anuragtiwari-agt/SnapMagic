@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" width="640" height="160" fill="none">
+  <title>SnapMagic Horizontal Logo</title>
+
+  <!-- Symbol Mark (Left) -->
+  <g transform="translate(16, 8) scale(0.5625)">
+    <!-- Squircle container -->
+    <rect width="256" height="256" rx="56" fill="#0B0B0D" />
+    <path d="M 64 128 C 64 80 102 44 154 44 C 186 44 204 60 210 78 C 204 74 184 64 154 64 C 114 64 86 92 86 128 C 86 164 114 192 154 192 C 184 192 204 182 210 178 C 204 196 186 212 154 212 C 102 212 64 176 64 128 Z" fill="#E50925" />
+    <path d="M 172 52 C 196 68 214 96 214 128 C 214 140 210 150 204 158 C 200 146 190 138 178 136 C 188 130 192 120 192 110 C 192 90 182 70 172 52 Z" fill="#E50925" />
+    <circle cx="188" cy="74" r="6" fill="#FFFFFF" />
+    <circle cx="210" cy="106" r="5" fill="#E50925" />
+    <circle cx="216" cy="144" r="4" fill="#E50925" />
+    <circle cx="204" cy="178" r="3.5" fill="#FFFFFF" />
+    <circle cx="180" cy="204" r="3" fill="#E50925" />
+    <path d="M 132 82 Q 132 128 86 128 Q 132 128 132 174 Q 132 128 178 128 Q 132 128 132 82 Z" fill="#FFFFFF" />
+    <path d="M 166 94 Q 166 108 152 108 Q 166 108 166 122 Q 166 108 180 108 Q 166 108 166 94 Z" fill="#E50925" />
+  </g>
+
+  <!-- Wordmark "SnapMagic" (Right) -->
+  <g transform="translate(184, 104)">
+    <!-- "Snap" in Pure White #FFFFFF -->
+    <text font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif" 
+          font-size="68" 
+          font-weight="800" 
+          letter-spacing="-1.5" 
+          fill="#FFFFFF">Snap</text>
+
+    <!-- "Magic" in Premium Red #E50925 -->
+    <text x="164" 
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif" 
+          font-size="68" 
+          font-weight="900" 
+          letter-spacing="-1.5" 
+          fill="#E50925">Magic</text>
+
+    <!-- Dot on the 'i' of Magic replaced with 4-point magic sparkle -->
+    <path d="M 314 -46 Q 314 -36 304 -36 Q 314 -36 314 -26 Q 314 -36 324 -36 Q 314 -36 314 -46 Z" 
+          fill="#FFFFFF" />
+  </g>
+</svg>

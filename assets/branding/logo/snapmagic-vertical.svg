@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" fill="none">
+  <title>SnapMagic Vertical Logo</title>
+
+  <!-- Symbol Mark (Top Centered) -->
+  <g transform="translate(80, 24) scale(0.625)">
+    <rect width="256" height="256" rx="56" fill="#0B0B0D" />
+    <path d="M 64 128 C 64 80 102 44 154 44 C 186 44 204 60 210 78 C 204 74 184 64 154 64 C 114 64 86 92 86 128 C 86 164 114 192 154 192 C 184 192 204 182 210 178 C 204 196 186 212 154 212 C 102 212 64 176 64 128 Z" fill="#E50925" />
+    <path d="M 172 52 C 196 68 214 96 214 128 C 214 140 210 150 204 158 C 200 146 190 138 178 136 C 188 130 192 120 192 110 C 192 90 182 70 172 52 Z" fill="#E50925" />
+    <circle cx="188" cy="74" r="6" fill="#FFFFFF" />
+    <circle cx="210" cy="106" r="5" fill="#E50925" />
+    <circle cx="216" cy="144" r="4" fill="#E50925" />
+    <circle cx="204" cy="178" r="3.5" fill="#FFFFFF" />
+    <circle cx="180" cy="204" r="3" fill="#E50925" />
+    <path d="M 132 82 Q 132 128 86 128 Q 132 128 132 174 Q 132 128 178 128 Q 132 128 132 82 Z" fill="#FFFFFF" />
+    <path d="M 166 94 Q 166 108 152 108 Q 166 108 166 122 Q 166 108 180 108 Q 166 108 166 94 Z" fill="#E50925" />
+  </g>
+
+  <!-- Wordmark "SnapMagic" (Bottom Centered) -->
+  <g transform="translate(160, 240)" text-anchor="middle">
+    <text font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif" 
+          font-size="44" 
+          font-weight="800" 
+          letter-spacing="-1">
+      <tspan fill="#FFFFFF">Snap</tspan><tspan fill="#E50925" font-weight="900">Magic</tspan>
+    </text>
+
+    <!-- Subtitle / Brand descriptor -->
+    <text y="32" 
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif" 
+          font-size="11" 
+          font-weight="700" 
+          letter-spacing="3.2" 
+          fill="#8E8E9A" 
+          text-transform="uppercase">Gesture Video Magic</text>
+  </g>
+</svg>
