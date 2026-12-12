@@ -625,6 +625,21 @@ input:checked + .slider:before {
   gap: 8px;
 }
 
+.action-buttons-grid .btn {
+  flex-direction: column;
+  padding: 10px 8px;
+}
+
+.action-buttons-grid .btn kbd {
+  font-size: 9px;
+  font-family: monospace;
+  color: rgba(255, 255, 255, 0.78);
+  background: rgba(0, 0, 0, 0.3);
+  padding: 2px 5px;
+  border-radius: 3px;
+  margin-top: 2px;
+}
+
 .btn-action {
   flex-direction: column;
   background: var(--bg-input);

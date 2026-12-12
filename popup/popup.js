@@ -1,15 +1,14 @@
 /**
  * SnapMagic - Popup Dashboard Controller
  * Synchronizes user settings, drives interactive canvas effect preview,
- * queries live tab status, and provides manual override buttons.
+ * queries live tab status, provides button controls, and opens the unified Admin page.
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
-  // DOM Elements
   const masterToggle = document.getElementById('master-toggle');
   const platformVal = document.getElementById('platform-val');
   const feedVal = document.getElementById('feed-val');
-  const gestureVal = document.getElementById('gesture-val');
+  const controlVal = document.getElementById('control-val');
   const visibilityVal = document.getElementById('visibility-val');
   const outgoingStreamVal = document.getElementById('outgoing-stream-val');
 
@@ -18,12 +17,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const btnPreviewDisappear = document.getElementById('btn-preview-disappear');
   const btnPreviewReappear = document.getElementById('btn-preview-reappear');
 
-  const sliderSensitivity = document.getElementById('slider-sensitivity');
-  const valSensitivity = document.getElementById('val-sensitivity');
-  const sliderHold = document.getElementById('slider-hold');
-  const valHold = document.getElementById('val-hold');
-  const sliderCooldown = document.getElementById('slider-cooldown');
-  const valCooldown = document.getElementById('val-cooldown');
   const sliderIntensity = document.getElementById('slider-intensity');
   const valIntensity = document.getElementById('val-intensity');
 
@@ -36,11 +29,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const btnLiveDisappear = document.getElementById('btn-live-disappear');
   const btnLiveReappear = document.getElementById('btn-live-reappear');
   const btnEmergencyRestore = document.getElementById('btn-emergency-restore');
-  const btnSimulateVgesture = document.getElementById('btn-simulate-vgesture');
-  const btnOpenTestRoom = document.getElementById('btn-open-test-room');
-  const btnOpenTestLab = document.getElementById('btn-open-test-lab');
-  const btnOpenEffectsStudio = document.getElementById('btn-open-effects-studio');
-  const btnOpenEffectsStudioFooter = document.getElementById('btn-open-effects-studio-footer');
+  const btnOpenAdmin = document.getElementById('btn-open-admin');
   const activeDisappearTag = document.getElementById('active-disappear-tag');
   const activeReappearTag = document.getElementById('active-reappear-tag');
 
@@ -49,28 +38,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     return id.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
   }
 
-  // Preview Audio Synthesizer
   const audio = new window.MagicAudioSynthesizer();
-
-  // Load and apply saved settings
   const settings = await chrome.storage.sync.get(null);
-  
+
   if (activeDisappearTag) activeDisappearTag.textContent = formatEffectName(settings.selectedDisappearEffect);
   if (activeReappearTag) activeReappearTag.textContent = formatEffectName(settings.selectedReappearEffect);
 
   if (settings.enabled !== undefined) masterToggle.checked = settings.enabled;
-  if (settings.sensitivity) {
-    sliderSensitivity.value = settings.sensitivity;
-    valSensitivity.textContent = `${settings.sensitivity}%`;
-  }
-  if (settings.holdDuration && sliderHold) {
-    sliderHold.value = settings.holdDuration;
-    valHold.textContent = `${settings.holdDuration}ms`;
-  }
-  if (settings.cooldown) {
-    sliderCooldown.value = settings.cooldown;
-    valCooldown.textContent = `${(settings.cooldown / 1000).toFixed(1)}s`;
-  }
   if (settings.particleIntensity) {
     sliderIntensity.value = settings.particleIntensity;
     valIntensity.textContent = settings.particleIntensity;
@@ -99,26 +73,33 @@ document.addEventListener('DOMContentLoaded', async () => {
       activeTabId = tab.id;
       chrome.tabs.sendMessage(tab.id, { action: 'GET_STATUS' }, (response) => {
         if (chrome.runtime.lastError || !response) {
-          // Tab is not a supported meeting page
-          platformVal.textContent = 'None / Standby';
-          feedVal.innerHTML = '<span class="status-dot standby"></span> Standby';
-          gestureVal.innerHTML = '<span class="status-dot standby"></span> Inactive';
-          visibilityVal.textContent = 'Standby';
+          const isMeetOrTeams = tab.url && (tab.url.includes('meet.google.com') || tab.url.includes('teams.microsoft.com') || tab.url.includes('teams.live.com'));
+          platformVal.textContent = isMeetOrTeams ? 'Reload Tab Required' : 'None / Standby';
+          feedVal.innerHTML = `<span class="status-dot standby"></span> ${isMeetOrTeams ? 'Refresh Page' : 'Standby'}`;
+          controlVal.innerHTML = '<span class="status-dot standby"></span> Inactive';
+          visibilityVal.textContent = isMeetOrTeams ? 'Refresh Tab' : 'Standby';
+          if (outgoingStreamVal && isMeetOrTeams) {
+            outgoingStreamVal.textContent = 'Reload Google Meet / Teams tab once after install';
+            outgoingStreamVal.style.color = '#fbbf24';
+          }
           return;
         }
 
         platformVal.textContent = response.platform;
-        
-        if (response.hasVideo) {
-          feedVal.innerHTML = '<span class="status-dot ready"></span> Connected';
-        } else {
-          feedVal.innerHTML = '<span class="status-dot standby"></span> Searching';
-        }
+        feedVal.innerHTML = response.hasVideo
+          ? '<span class="status-dot ready"></span> Connected'
+          : '<span class="status-dot standby"></span> Searching';
 
-        if (response.detectorRunning) {
-          gestureVal.innerHTML = '<span class="status-dot active"></span> Tracking';
+        controlVal.innerHTML = settings.enabled !== false
+          ? '<span class="status-dot active"></span> Button Active'
+          : '<span class="status-dot standby"></span> Paused';
+
+        if (response.visibilityState === 'HIDDEN') {
+          visibilityVal.textContent = 'Disguised';
+          visibilityVal.style.color = 'var(--accent-purple)';
         } else {
-          gestureVal.innerHTML = '<span class="status-dot ready"></span> Ready';
+          visibilityVal.textContent = 'Visible';
+          visibilityVal.style.color = 'var(--accent-cyan)';
         }
 
         if (outgoingStreamVal) {
@@ -140,33 +121,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   masterToggle.addEventListener('change', async () => {
     const enabled = masterToggle.checked;
     await chrome.storage.sync.set({ enabled });
-    if (activeTabId) {
-      chrome.tabs.sendMessage(activeTabId, { action: 'SET_GESTURE_STATE', gestureEnabled: enabled }).catch(() => {});
-    }
+    controlVal.innerHTML = enabled
+      ? '<span class="status-dot active"></span> Button Active'
+      : '<span class="status-dot standby"></span> Paused';
     chrome.runtime.sendMessage({ action: 'STATE_CHANGED', enabled, visibilityState: 'visible' }).catch(() => {});
-  });
-
-  sliderSensitivity.addEventListener('input', () => {
-    valSensitivity.textContent = `${sliderSensitivity.value}%`;
-  });
-  sliderSensitivity.addEventListener('change', async () => {
-    await chrome.storage.sync.set({ sensitivity: parseInt(sliderSensitivity.value, 10) });
-  });
-
-  if (sliderHold) {
-    sliderHold.addEventListener('input', () => {
-      valHold.textContent = `${sliderHold.value}ms`;
-    });
-    sliderHold.addEventListener('change', async () => {
-      await chrome.storage.sync.set({ holdDuration: parseInt(sliderHold.value, 10) });
-    });
-  }
-
-  sliderCooldown.addEventListener('input', () => {
-    valCooldown.textContent = `${(sliderCooldown.value / 1000).toFixed(1)}s`;
-  });
-  sliderCooldown.addEventListener('change', async () => {
-    await chrome.storage.sync.set({ cooldown: parseInt(sliderCooldown.value, 10) });
   });
 
   sliderIntensity.addEventListener('input', () => {
@@ -180,8 +138,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     btn.addEventListener('click', async () => {
       themeBtns.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      const theme = btn.dataset.theme;
-      await chrome.storage.sync.set({ particleTheme: theme });
+      await chrome.storage.sync.set({ particleTheme: btn.dataset.theme });
     });
   });
 
@@ -200,69 +157,55 @@ document.addEventListener('DOMContentLoaded', async () => {
     await chrome.storage.sync.set({ soundVolume: parseInt(sliderVolume.value, 10) });
   });
 
-  // --- Manual Override Live Actions ---
+  // --- Live Meeting Control Buttons ---
   btnLiveDisappear.addEventListener('click', () => {
-    if (activeTabId) {
-      chrome.tabs.sendMessage(activeTabId, { action: 'TRIGGER_DISAPPEAR', source: 'popup' })
-        .then(() => {
+    if (!activeTabId) return;
+    chrome.tabs.sendMessage(activeTabId, { action: 'TRIGGER_DISAPPEAR', source: 'popup_button' })
+      .then((res) => {
+        if (res && res.success) {
           visibilityVal.textContent = 'Disguised';
           visibilityVal.style.color = 'var(--accent-purple)';
-        })
-        .catch(() => {});
-    }
+        } else if (res && res.reason === 'disabled') {
+          visibilityVal.textContent = 'Paused (Turn ON)';
+          visibilityVal.style.color = '#fbbf24';
+        }
+      })
+      .catch(() => {
+        visibilityVal.textContent = 'Open/Reload Meet Tab';
+        visibilityVal.style.color = '#fbbf24';
+      });
   });
 
   btnLiveReappear.addEventListener('click', () => {
-    if (activeTabId) {
-      chrome.tabs.sendMessage(activeTabId, { action: 'TRIGGER_REAPPEAR', source: 'popup' })
-        .then(() => {
+    if (!activeTabId) return;
+    chrome.tabs.sendMessage(activeTabId, { action: 'TRIGGER_REAPPEAR', source: 'popup_button' })
+      .then((res) => {
+        if (res && res.success) {
           visibilityVal.textContent = 'Visible';
           visibilityVal.style.color = 'var(--accent-cyan)';
-        })
-        .catch(() => {});
-    }
+        }
+      })
+      .catch(() => {
+        visibilityVal.textContent = 'Open/Reload Meet Tab';
+        visibilityVal.style.color = '#fbbf24';
+      });
   });
 
-  if (btnEmergencyRestore) {
-    btnEmergencyRestore.addEventListener('click', () => {
-      if (activeTabId) {
-        chrome.tabs.sendMessage(activeTabId, { action: 'EMERGENCY_RESTORE', source: 'popup' })
-          .then(() => {
-            visibilityVal.textContent = 'Visible';
-            visibilityVal.style.color = 'var(--accent-cyan)';
-          })
-          .catch(() => {});
-      }
-    });
-  }
-
-  if (btnSimulateVgesture) {
-    btnSimulateVgesture.addEventListener('click', () => {
-      if (activeTabId) {
-        chrome.tabs.sendMessage(activeTabId, { action: 'TRIGGER_MANUAL_GESTURE', source: 'popup_simulation' })
-          .catch(() => {});
-      }
-    });
-  }
-
-  const openEffectsStudio = () => {
-    const studioUrl = chrome.runtime.getURL('studio/studio.html');
-    chrome.tabs.create({ url: studioUrl });
-  };
-  if (btnOpenEffectsStudio) btnOpenEffectsStudio.addEventListener('click', openEffectsStudio);
-  if (btnOpenEffectsStudioFooter) btnOpenEffectsStudioFooter.addEventListener('click', openEffectsStudio);
-
-  btnOpenTestRoom.addEventListener('click', () => {
-    const testRoomUrl = chrome.runtime.getURL('test-room/test-room.html');
-    chrome.tabs.create({ url: testRoomUrl });
+  btnEmergencyRestore.addEventListener('click', () => {
+    if (!activeTabId) return;
+    chrome.tabs.sendMessage(activeTabId, { action: 'EMERGENCY_RESTORE', source: 'popup_restore' })
+      .then(() => {
+        visibilityVal.textContent = 'Visible';
+        visibilityVal.style.color = 'var(--accent-cyan)';
+      })
+      .catch(() => {});
   });
 
-  if (btnOpenTestLab) {
-    btnOpenTestLab.addEventListener('click', () => {
-      const testLabUrl = chrome.runtime.getURL('test-lab/test-lab.html');
-      chrome.tabs.create({ url: testLabUrl });
-    });
-  }
+  // --- Single Admin Page Launcher ---
+  btnOpenAdmin.addEventListener('click', () => {
+    const adminUrl = chrome.runtime.getURL('admin/admin.html');
+    chrome.tabs.create({ url: adminUrl });
+  });
 
   // --- Live Interactive Canvas FX Preview ---
   const ctx = previewCanvas.getContext('2d');

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SnapMagic Admin – Control Center &amp; Effects Studio</title>
+  <link rel="icon" type="image/png" href="../assets/branding/icons/icon32.png">
+  <link rel="stylesheet" href="../styles/design-tokens.css">
+  <link rel="stylesheet" href="../styles/branding.css">
+  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="../content/content.css">
+</head>
+<body>
+  <div class="admin-app">
+    <!-- Top Header & Navigation -->
+    <header class="app-nav">
+      <div class="nav-brand">
+        <img src="../assets/branding/logo/snapmagic-symbol.svg" alt="SnapMagic" class="nav-logo">
+        <div>
+          <h1>Snap<span style="color: #E50925;">Magic</span> Admin</h1>
+          <p>Unified Effects Studio, Extension Settings &amp; Diagnostics</p>
+        </div>
+      </div>
+
+      <nav class="admin-tabs" role="tablist">
+        <button class="admin-tab active" data-tab="tab-studio" role="tab">✨ Effects Studio</button>
+        <button class="admin-tab" data-tab="tab-settings" role="tab">⚙️ Settings &amp; Controls</button>
+        <button class="admin-tab" data-tab="tab-diagnostics" role="tab">🔬 Diagnostics</button>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="btn-export-config" class="btn btn-outline" title="Export all custom effect presets as JSON">
+          <span>💾 Export</span>
+        </button>
+        <button id="btn-import-config" class="btn btn-outline" title="Import custom effect presets">
+          <span>📂 Import</span>
+        </button>
+        <input type="file" id="file-import-input" accept=".json" style="display: none;">
+        <button id="btn-reset-all" class="btn btn-danger-outline" title="Restore all settings &amp; effects to factory defaults">
+          <span>🔄 Reset All</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         TAB 1: EFFECTS STUDIO
+         ========================================================= -->
+    <section class="tab-panel active" id="tab-studio">
+      <div class="studio-body">
+        <!-- Left Column: Live Interactive Stage -->
+        <aside class="stage-section">
+          <div class="preview-stage-card">
+            <div class="stage-header">
+              <div class="stage-title-wrap">
+                <span class="pulse-indicator"></span>
+                <h2>Live FX Simulator</h2>
+              </div>
+              <div class="stage-feed-toggle">
+                <button id="btn-use-avatar" class="tab-btn active">👤 Avatar</button>
+                <button id="btn-use-camera" class="tab-btn">📷 Webcam</button>
+              </div>
+            </div>
+
+            <!-- Stage Viewport -->
+            <div class="stage-viewport" id="stage-viewport">
+              <div class="stage-avatar-feed" id="stage-avatar-feed">
+                <div class="avatar-glow-ring">
+                  <div class="avatar-silhouette">
+                    <span class="avatar-emoji">🧙‍♂️</span>
+                  </div>
+                </div>
+                <span class="avatar-title">You (Meeting Tile)</span>
+                <span class="avatar-badge">Click Disappear Button Below</span>
+              </div>
+
+              <video id="stage-camera-feed" autoplay playsinline muted style="display: none;"></video>
+              <div class="stage-disguise-overlay" id="stage-disguise-overlay">
+                <div class="disguise-icon">✨</div>
+                <strong>SnapMagic Disguise Active</strong>
+                <span>Click Reappear to return</span>
+              </div>
+              <canvas id="stage-canvas"></canvas>
+            </div>
+
+            <!-- Selected FX Indicators -->
+            <div class="stage-active-info">
+              <div class="info-pill">
+                <span class="pill-label">Disappear FX:</span>
+                <span class="pill-val" id="active-disappear-name">Magic Sparkle</span>
+              </div>
+              <div class="info-pill">
+                <span class="pill-label">Reappear FX:</span>
+                <span class="pill-val" id="active-reappear-name">Magic Sparkle</span>
+              </div>
+            </div>
+
+            <!-- Primary Action Buttons -->
+            <div class="stage-controls">
+              <button id="btn-stage-disappear" class="btn btn-magic">
+                <span>✨ Disappear</span>
+              </button>
+              <button id="btn-stage-reappear" class="btn btn-magic-alt">
+                <span>🌟 Reappear</span>
+              </button>
+              <button id="btn-stage-loop" class="btn btn-outline" title="Auto-loop disappear and reappear continuously">
+                <span id="loop-icon">🔄</span> <span id="loop-text">Auto-Loop</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">💡</div>
+            <div class="tip-text">
+              <strong>In-Meeting Control:</strong> During Google Meet or Microsoft Teams calls, click the floating <strong>✨ Disappear / 🌟 Reappear</strong> button right on your video tile or inside the toolbar popup!
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right Column: Effects Library -->
+        <div class="library-section">
+          <div class="library-toolbar">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="effect-search-input" placeholder="Search effects by name, category, or style...">
+            </div>
+            <div class="sort-wrap">
+              <label for="sort-select">Sort:</label>
+              <select id="sort-select">
+                <option value="default">Default Order</option>
+                <option value="name">Name (A–Z)</option>
+                <option value="category">Category</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="category-pills" id="category-pills">
+            <button class="cat-pill active" data-cat="All">All Effects</button>
+            <button class="cat-pill" data-cat="Favorites">⭐ Favorites</button>
+            <button class="cat-pill" data-cat="Magic">✨ Magic</button>
+            <button class="cat-pill" data-cat="Nature">🌿 Nature</button>
+            <button class="cat-pill" data-cat="Fire & Ice">🔥 Fire &amp; Ice</button>
+            <button class="cat-pill" data-cat="Sci-Fi">🚀 Sci-Fi</button>
+            <button class="cat-pill" data-cat="Digital">👾 Digital</button>
+            <button class="cat-pill" data-cat="Premium">💎 Premium</button>
+          </div>
+
+          <div class="effects-grid" id="effects-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 2: SETTINGS & CONTROLS
+         ========================================================= -->
+    <section class="tab-panel" id="tab-settings">
+      <div class="settings-grid">
+        <!-- Core Extension Controls -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h2>Core Extension Settings</h2>
+            <span class="badge badge-accent" id="settings-sync-badge">Synced</span>
+          </div>
+
+          <div class="setting-row toggle-row">
+            <div>
+              <strong>Enable SnapMagic Extension</strong>
+              <p class="setting-desc">Turns the floating in-meeting buttons and shortcuts ON or OFF globally.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setting-master-enabled" checked>
+              <span class="slider round"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="field-label-wrap">
+              <label for="setting-intensity">Global Particle Intensity</label>
+              <span class="field-val" id="val-setting-intensity">80</span>
+            </div>
+            <input type="range" id="setting-intensity" min="30" max="150" value="80" class="styled-range">
+          </div>
+
+          <div class="setting-row">
+            <label class="setting-label">Global Aura Color Palette</label>
+            <div class="theme-selector" id="setting-theme-selector">
+              <button class="theme-btn active" data-theme="violet"><span class="theme-swatch violet"></span> Violet</button>
+              <button class="theme-btn" data-theme="cyan"><span class="theme-swatch cyan"></span> Cyan</button>
+              <button class="theme-btn" data-theme="gold"><span class="theme-swatch gold"></span> Gold</button>
+              <button class="theme-btn" data-theme="emerald"><span class="theme-swatch emerald"></span> Emerald</button>
+            </div>
+          </div>
+
+          <div class="setting-row toggle-row">
+            <div>
+              <strong>Synthesized Sound FX</strong>
+              <p class="setting-desc">Play custom Web Audio particle chimes on disappear and reappear.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setting-sound-enabled" checked>
+              <span class="slider round"></span>
+            </label>
+          </div>
+
+          <div class="setting-row" id="setting-volume-wrap">
+            <div class="field-label-wrap">
+              <label for="setting-volume">Sound Effects Volume</label>
+              <span class="field-val" id="val-setting-volume">75%</span>
+            </div>
+            <input type="range" id="setting-volume" min="5" max="100" value="75" class="styled-range">
+          </div>
+        </div>
+
+        <!-- Button & Keyboard Controls Reference -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h2>Controls, Shortcuts &amp; Privacy</h2>
+          </div>
+
+          <div class="guide-list">
+            <div class="guide-item">
+              <span class="guide-badge">1</span>
+              <div>
+                <strong>In-Meeting Floating Action Button</strong>
+                <p>On Google Meet &amp; Microsoft Teams, a sleek pill appears on your self-view tile. Click <strong>✨ Disappear</strong> to hide your video into particles and <strong>🌟 Reappear</strong> to restore.</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-badge">2</span>
+              <div>
+                <strong>Toolbar Popup Quick Buttons</strong>
+                <p>Click the SnapMagic icon in your Chrome toolbar anytime to toggle Disappear/Reappear or trigger Emergency Restore.</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-badge">3</span>
+              <div>
+                <strong>Emergency Restore Guarantee</strong>
+                <p>Click <strong>↺</strong> on the floating pill (or right-click the pill) to immediately cancel any animation and restore your camera feed.</p>
+              </div>
+            </div>
+          </div>
+
+          <h3 class="subhead">Keyboard Shortcuts</h3>
+          <div class="shortcuts-table">
+            <div class="shortcut-row">
+              <span>Trigger Magical Disappearance</span>
+              <kbd>Alt + Shift + D</kbd>
+            </div>
+            <div class="shortcut-row">
+              <span>Trigger Magical Reappearance</span>
+              <kbd>Alt + Shift + R</kbd>
+            </div>
+            <div class="shortcut-row">
+              <span>Toggle Disappear / Reappear</span>
+              <kbd>Alt + Shift + S</kbd>
+            </div>
+          </div>
+
+          <div class="privacy-box">
+            <strong>🔒 Privacy &amp; Audio Guarantee</strong>
+            <p>Your microphone audio stream is never muted, modified, or interrupted. Video processing runs 100% locally in Chrome—zero data leaves your device.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 3: DIAGNOSTICS & STREAM VERIFICATION
+         ========================================================= -->
+    <section class="tab-panel" id="tab-diagnostics">
+      <div class="diagnostics-grid">
+        <!-- Left: Outgoing Stream & Coverage Verification -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h2>Stream Pipeline &amp; Full-Frame Check</h2>
+            <button id="btn-run-diag-suite" class="btn btn-brand">▶ Run Full Diagnostics</button>
+          </div>
+
+          <div class="pipeline-row">
+            <div class="pipeline-node">
+              <span>📷</span>
+              <strong>Camera Source</strong>
+              <span id="diag-cam-status">Standby</span>
+            </div>
+            <span class="arrow">&rarr;</span>
+            <div class="pipeline-node">
+              <span>🎨</span>
+              <strong>Canvas Stream</strong>
+              <span id="diag-canvas-status">100% Full-Frame</span>
+            </div>
+            <span class="arrow">&rarr;</span>
+            <div class="pipeline-node">
+              <span>📡</span>
+              <strong>Outgoing WebRTC</strong>
+              <span id="diag-webrtc-status">Interceptor Armed</span>
+            </div>
+          </div>
+
+          <div class="metrics-bar">
+            <div class="metric-box">
+              <span>Frame Coverage</span>
+              <strong id="diag-coverage" style="color: #10b981;">100.0%</strong>
+            </div>
+            <div class="metric-box">
+              <span>Stage Dimensions</span>
+              <strong id="diag-dims">—</strong>
+            </div>
+            <div class="metric-box">
+              <span>DPR Scaling</span>
+              <strong id="diag-dpr">1.0x</strong>
+            </div>
+            <div class="metric-box">
+              <span>FPS</span>
+              <strong id="diag-fps">60</strong>
+            </div>
+          </div>
+
+          <div class="diag-actions-row">
+            <button id="btn-test-all-effects" class="btn btn-magic">▶ Test All 10 Effects Sequentially</button>
+            <button id="btn-diag-restore" class="btn btn-danger-outline">↺ Emergency Restore</button>
+          </div>
+
+          <div class="diag-checklist" id="diag-checklist">
+            <!-- Populated by admin.js -->
+          </div>
+        </div>
+
+        <!-- Right: Platform Compatibility -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h2>Meeting Platform Compatibility</h2>
+          </div>
+
+          <div class="platform-status-card">
+            <div class="platform-title-row">
+              <strong>Google Meet</strong>
+              <span class="badge badge-ok">Supported</span>
+            </div>
+            <ul class="platform-specs">
+              <li>URL Match: <code>meet.google.com/*</code></li>
+              <li>MAIN World Interceptor: <code>document_start</code> Active</li>
+              <li>Self-View Selectors: 7 Fallback Tiers + Mirror Detection</li>
+              <li>Audio Passthrough: 100% Original Mic Tracks Preserved</li>
+            </ul>
+          </div>
+
+          <div class="platform-status-card">
+            <div class="platform-title-row">
+              <strong>Microsoft Teams (Web)</strong>
+              <span class="badge badge-ok">Supported</span>
+            </div>
+            <ul class="platform-specs">
+              <li>URL Match: <code>teams.microsoft.com/*</code> &amp; <code>teams.live.com/*</code></li>
+              <li>MAIN World Interceptor: <code>document_start</code> Active</li>
+              <li>Local Video Selectors: <code>data-cid</code> / <code>data-tid</code> Multi-Tier</li>
+              <li>Audio Passthrough: 100% Original Mic Tracks Preserved</li>
+            </ul>
+          </div>
+
+          <div class="platform-status-card">
+            <div class="platform-title-row">
+              <strong>Automated Effect Benchmark</strong>
+              <span class="badge" id="benchmark-badge">Idle</span>
+            </div>
+            <p class="setting-desc" id="benchmark-summary">Click "Run Full Diagnostics" or "Test All 10 Effects Sequentially" to validate every disappearance &amp; reappearance transition.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide-out Tuning Drawer -->
+    <div class="tuning-drawer-overlay" id="tuning-drawer-overlay"></div>
+    <aside class="tuning-drawer" id="tuning-drawer">
+      <div class="drawer-header">
+        <div class="drawer-title-wrap">
+          <span class="drawer-icon" id="drawer-effect-icon">✨</span>
+          <div>
+            <h3 id="drawer-effect-name">Effect Tuning</h3>
+            <span class="drawer-cat" id="drawer-effect-cat">Magic</span>
+          </div>
+        </div>
+        <button id="btn-close-drawer" class="btn-icon">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <p class="drawer-desc" id="drawer-effect-desc">Description of effect...</p>
+
+        <div class="drawer-field">
+          <div class="field-label-wrap">
+            <label for="field-duration">Duration</label>
+            <span class="field-val" id="val-duration">1.2s</span>
+          </div>
+          <input type="range" id="field-duration" min="0.5" max="3.5" step="0.1" value="1.2">
+        </div>
+
+        <div class="drawer-field">
+          <div class="field-label-wrap">
+            <label for="field-density">Particle Density</label>
+            <span class="field-val" id="val-density">100</span>
+          </div>
+          <input type="range" id="field-density" min="30" max="250" step="5" value="100">
+        </div>
+
+        <div class="drawer-field">
+          <div class="field-label-wrap">
+            <label for="field-size">Particle Size</label>
+            <span class="field-val" id="val-size">3.5px</span>
+          </div>
+          <input type="range" id="field-size" min="1.0" max="15.0" step="0.5" value="3.5">
+        </div>
+
+        <div class="drawer-field">
+          <div class="field-label-wrap">
+            <label for="field-speed">Animation Speed</label>
+            <span class="field-val" id="val-speed">1.0x</span>
+          </div>
+          <input type="range" id="field-speed" min="0.5" max="2.5" step="0.1" value="1.0">
+        </div>
+
+        <div class="drawer-field">
+          <div class="field-label-wrap">
+            <label for="field-glow">Glow Intensity</label>
+            <span class="field-val" id="val-glow">85%</span>
+          </div>
+          <input type="range" id="field-glow" min="20" max="100" step="5" value="85">
+        </div>
+
+        <div class="drawer-field">
+          <label class="field-section-title">Color Palette</label>
+          <div class="color-picker-grid">
+            <div class="color-picker-item">
+              <span>Primary</span>
+              <input type="color" id="field-color-primary" value="#a855f7">
+            </div>
+            <div class="color-picker-item">
+              <span>Secondary</span>
+              <input type="color" id="field-color-secondary" value="#38bdf8">
+            </div>
+            <div class="color-picker-item">
+              <span>Accent</span>
+              <input type="color" id="field-color-accent" value="#ffffff">
+            </div>
+          </div>
+        </div>
+
+        <div class="drawer-field toggle-field">
+          <span>Synthesized Sound FX</span>
+          <label class="switch small">
+            <input type="checkbox" id="field-sound-enabled" checked>
+            <span class="slider round"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <button id="btn-save-drawer" class="btn btn-magic btn-block">
+          <span>💾 Save Customization</span>
+        </button>
+        <button id="btn-reset-drawer" class="btn btn-outline btn-block">
+          <span>🔄 Restore Effect Defaults</span>
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Scripts -->
+  <script src="../effects/base-effect.js"></script>
+  <script src="../effects/magic-sparkle.js"></script>
+  <script src="../effects/fire-disintegration.js"></script>
+  <script src="../effects/ice-freeze.js"></script>
+  <script src="../effects/digital-glitch.js"></script>
+  <script src="../effects/smoke.js"></script>
+  <script src="../effects/black-hole.js"></script>
+  <script src="../effects/teleportation.js"></script>
+  <script src="../effects/pixel-disintegration.js"></script>
+  <script src="../effects/golden-dust.js"></script>
+  <script src="../effects/hologram.js"></script>
+  <script src="../effects/effects-registry.js"></script>
+  <script src="../content/audio-effects.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

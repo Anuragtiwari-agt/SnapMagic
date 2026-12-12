@@ -69,7 +69,7 @@ class MeetingPlatformAdapter {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['class', 'style', 'src', 'data-participant-id']
+        attributeFilter: ['class', 'style', 'src', 'data-participant-id', 'data-snapmagic-local']
       });
     }
 
@@ -94,9 +94,15 @@ class MeetingPlatformAdapter {
   findLocalVideo() {
     let video = null;
 
-    if (this.platform === 'Google Meet') {
+    // Tier 0: Exact element tagged by MAIN-world camera interceptor srcObject hook
+    const tagged = document.querySelector('video[data-snapmagic-local="true"]');
+    if (this.isValidPlayingVideo(tagged)) {
+      video = tagged;
+    }
+
+    if (!video && this.platform === 'Google Meet') {
       video = this.findGoogleMeetVideo();
-    } else if (this.platform === 'Microsoft Teams') {
+    } else if (!video && this.platform === 'Microsoft Teams') {
       video = this.findTeamsVideo();
     }
 
@@ -202,11 +208,12 @@ class MeetingPlatformAdapter {
   }
 
   isValidPlayingVideo(el) {
-    return el &&
-      el instanceof HTMLVideoElement &&
-      !el.paused &&
-      el.readyState >= 1 &&
-      (el.videoWidth > 0 || el.offsetWidth > 0);
+    if (!el || !(el instanceof HTMLVideoElement)) return false;
+    // Never treat SnapMagic's internal hidden raw capture element as the user's visible tile
+    if (el.id === 'snapmagic-raw-camera' || el.hasAttribute('data-snapmagic-source')) return false;
+    if (el.paused || el.readyState < 1) return false;
+    const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : { width: el.offsetWidth, height: el.offsetHeight };
+    return rect.width >= 30 && rect.height >= 30;
   }
 
   /**
@@ -234,24 +241,37 @@ class MeetingPlatformAdapter {
   }
 
   /**
-   * Safely hide the local video without disrupting the WebRTC stream
+   * Safely hide the local video (and any internal render canvas in the tile) without disrupting the WebRTC stream
    */
   hideLocalVideo(video, container) {
-    if (!video) return;
+    if (!video && !container) return;
 
-    // Mark video element
-    video.classList.add('snapmagic-video-hidden');
-    video.setAttribute('data-snapmagic-hidden', 'true');
+    const markHidden = (el) => {
+      if (!el || el.id === 'snapmagic-raw-camera' || el.classList.contains('snapmagic-particle-canvas')) return;
+      el.classList.remove('snapmagic-video-disappearing');
+      el.classList.add('snapmagic-video-hidden');
+      el.setAttribute('data-snapmagic-hidden', 'true');
+      el.style.setProperty('opacity', '0', 'important');
+    };
 
-    // Create or show magical hidden aura badge in container if not present
+    markHidden(video);
+    if (container) {
+      container.querySelectorAll('video, canvas:not(.snapmagic-particle-canvas)').forEach(markHidden);
+    }
+
+    if (container && window.getComputedStyle(container).position === 'static') {
+      container.style.position = 'relative';
+    }
+
+    // Create or show opaque magical hidden aura badge in container
     if (container && !container.querySelector('.snapmagic-hidden-badge')) {
       const badge = document.createElement('div');
       badge.className = 'snapmagic-hidden-badge';
       badge.innerHTML = `
         <div class="snapmagic-badge-content">
-          <div class="snapmagic-badge-icon">✌️</div>
+          <div class="snapmagic-badge-icon">✨</div>
           <div class="snapmagic-badge-text">SnapMagic Disguise Active</div>
-          <div class="snapmagic-badge-hint">Show V sign (✌️) to reappear</div>
+          <div class="snapmagic-badge-hint">Click Reappear or press Alt+Shift+R</div>
         </div>
       `;
       container.appendChild(badge);
@@ -262,20 +282,27 @@ class MeetingPlatformAdapter {
   }
 
   /**
-   * Restore local video visibility
+   * Restore local video visibility across tile and document fallback
    */
   restoreLocalVideo(video, container) {
-    if (!video) return;
+    const unmarkHidden = (el) => {
+      if (!el) return;
+      el.classList.remove('snapmagic-video-disappearing');
+      el.classList.remove('snapmagic-video-hidden');
+      el.removeAttribute('data-snapmagic-hidden');
+      el.style.removeProperty('opacity');
+    };
 
-    video.classList.remove('snapmagic-video-hidden');
-    video.removeAttribute('data-snapmagic-hidden');
-
+    unmarkHidden(video);
     if (container) {
+      container.querySelectorAll('video, canvas:not(.snapmagic-particle-canvas)').forEach(unmarkHidden);
       const badge = container.querySelector('.snapmagic-hidden-badge');
-      if (badge) {
-        badge.style.display = 'none';
-      }
+      if (badge) badge.style.display = 'none';
     }
+
+    // Document-wide fail-safe cleanup in case Meet replaced the DOM node
+    document.querySelectorAll('[data-snapmagic-hidden="true"], .snapmagic-video-disappearing').forEach(unmarkHidden);
+    document.querySelectorAll('.snapmagic-hidden-badge').forEach(b => { b.style.display = 'none'; });
   }
 }
 

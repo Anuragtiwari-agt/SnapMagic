@@ -7,7 +7,7 @@
  * Features:
  * - Transforms outgoing video stream so remote participants see the disappearance & reappearance.
  * - Preserves 100% of original microphone audio tracks.
- * - Keeps raw camera stream available via a hidden DOM video for MediaPipe gesture detection.
+ * - Keeps raw camera stream available via a hidden DOM video for smooth offscreen canvas rendering.
  * - Provides fallback emergency restore and zero-renegotiation frame rendering.
  */
 
@@ -22,6 +22,7 @@
 
   let isInternalCall = false;
   let activeProcessor = null;
+  const trackedVideoIds = new Set();
 
   // Interceptor State: 'VISIBLE' | 'DISAPPEARING' | 'HIDDEN' | 'REAPPEARING' | 'ERROR'
   let currentState = 'VISIBLE';
@@ -29,7 +30,48 @@
   let animationStartTime = 0;
   let animationDuration = 1200; // ms
   let effectParticles = [];
-  let animLoopId = null;
+
+  // Hook HTMLMediaElement.srcObject so we can tag the exact local <video> displaying our outgoing stream
+  try {
+    const srcObjDesc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'srcObject');
+    if (srcObjDesc && srcObjDesc.set && srcObjDesc.get) {
+      Object.defineProperty(HTMLMediaElement.prototype, 'srcObject', {
+        configurable: true,
+        enumerable: true,
+        get() {
+          return srcObjDesc.get.call(this);
+        },
+        set(stream) {
+          srcObjDesc.set.call(this, stream);
+          try {
+            if (this instanceof HTMLVideoElement && this.id !== 'snapmagic-raw-camera') {
+              const hasOurs = stream && typeof stream.getVideoTracks === 'function' &&
+                stream.getVideoTracks().some(t => trackedVideoIds.has(t.id));
+              if (hasOurs) {
+                this.setAttribute('data-snapmagic-local', 'true');
+              } else {
+                this.removeAttribute('data-snapmagic-local');
+              }
+            }
+          } catch (_) {}
+        }
+      });
+    }
+  } catch (e) {
+    console.warn('[SnapMagic Interceptor] Could not hook srcObject:', e);
+  }
+
+  // Hook MediaStreamTrack.clone so cloned outgoing tracks preserve tracking IDs
+  try {
+    const origTrackClone = MediaStreamTrack.prototype.clone;
+    MediaStreamTrack.prototype.clone = function () {
+      const cloned = origTrackClone.call(this);
+      if (trackedVideoIds.has(this.id) && cloned && cloned.id) {
+        trackedVideoIds.add(cloned.id);
+      }
+      return cloned;
+    };
+  } catch (_) {}
 
   // Cache original getUserMedia
   const originalGetUserMedia = navigator.mediaDevices && navigator.mediaDevices.getUserMedia
@@ -56,7 +98,7 @@
       this.width = trackSettings.width || 1280;
       this.height = trackSettings.height || 720;
 
-      // 1. Raw Hidden Video for continuous MediaPipe frame analysis
+      // 1. Raw Hidden Video for continuous offscreen canvas frame capture
       this.initRawVideoElement();
 
       // 2. Offscreen Processing Canvas
@@ -80,7 +122,7 @@
         rawEl.playsInline = true;
         rawEl.muted = true;
         rawEl.setAttribute('data-snapmagic-source', 'raw-feed');
-        rawEl.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-1;';
+        rawEl.style.cssText = 'position:fixed;bottom:0;right:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;';
         
         const mount = document.body || document.documentElement;
         if (mount) {
@@ -118,8 +160,9 @@
       this.processedStream = this.canvas.captureStream ? this.canvas.captureStream(30) : this.canvas.mozCaptureStream(30);
       this.processedVideoTrack = this.processedStream.getVideoTracks()[0];
 
-      // Mirror settings & mute handling
+      // Register track ID so srcObject hook recognizes any <video> displaying it
       if (this.processedVideoTrack) {
+        trackedVideoIds.add(this.processedVideoTrack.id);
         // Forward stop event
         const origStop = this.processedVideoTrack.stop.bind(this.processedVideoTrack);
         this.processedVideoTrack.stop = () => {
@@ -152,11 +195,13 @@
     }
 
     startLoop() {
+      this.animLoopId = null;
       const render = () => {
+        if (this.destroyed) return;
         this.renderFrame();
-        animLoopId = requestAnimationFrame(render);
+        this.animLoopId = requestAnimationFrame(render);
       };
-      animLoopId = requestAnimationFrame(render);
+      this.animLoopId = requestAnimationFrame(render);
     }
 
     renderFrame() {
@@ -265,78 +310,54 @@
 
     renderDisguiseAura(ctx, w, h, now) {
       ctx.save();
-      // 1. Deep obsidian radial gradient
-      const bgGrad = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, Math.max(w, h) * 0.75);
-      bgGrad.addColorStop(0, '#151622');
-      bgGrad.addColorStop(0.6, '#0B0B0D');
-      bgGrad.addColorStop(1, '#050507');
-      ctx.fillStyle = bgGrad;
+
+      // 1. Clean matte dark background (minimal, calm, distraction-free)
+      ctx.fillStyle = '#0B0B0D';
       ctx.fillRect(0, 0, w, h);
 
-      // 2. Animated glowing celestial aura ring
       const cx = w / 2;
       const cy = h / 2;
-      const pulse = 1.0 + Math.sin(now * 0.003) * 0.06;
-      const radius = Math.min(w, h) * 0.22 * pulse;
+      const minDim = Math.min(w, h);
+      const breath = 0.5 + 0.5 * Math.sin(now * 0.002);
+      const radius = minDim * (0.095 + breath * 0.008);
 
-      ctx.globalCompositeOperation = 'lighter';
-      const ringGrad = ctx.createRadialGradient(cx, cy, radius * 0.7, cx, cy, radius * 1.2);
-      ringGrad.addColorStop(0, 'rgba(229, 9, 37, 0.45)');
-      ringGrad.addColorStop(0.5, 'rgba(168, 85, 247, 0.3)');
-      ringGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = ringGrad;
+      // 2. Subtle hairline ring
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = Math.max(1.5, minDim * 0.003);
       ctx.beginPath();
-      ctx.arc(cx, cy, radius * 1.3, 0, Math.PI * 2);
+      ctx.arc(cx, cy - minDim * 0.02, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 3. Minimal slow-sweeping accent arc
+      const arcStart = (now * 0.0012) % (Math.PI * 2);
+      ctx.strokeStyle = 'rgba(229, 9, 37, 0.65)';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(cx, cy - minDim * 0.02, radius, arcStart, arcStart + Math.PI * 0.45);
+      ctx.stroke();
+
+      // 4. Quiet center breathing dot
+      const dotR = Math.max(3, minDim * (0.009 + breath * 0.003));
+      ctx.fillStyle = `rgba(255, 255, 255, ${0.45 + breath * 0.3})`;
+      ctx.beginPath();
+      ctx.arc(cx, cy - minDim * 0.02, dotR, 0, Math.PI * 2);
       ctx.fill();
 
-      // 3. Central Starburst
-      ctx.fillStyle = '#FFFFFF';
-      ctx.globalAlpha = 0.9;
-      this.drawStar(ctx, cx, cy, 14 * pulse);
-
-      // 4. Subtle ambient stars/particles
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-      for (let i = 0; i < 18; i++) {
-        const angle = (i / 18) * Math.PI * 2 + now * 0.0005;
-        const orbitR = radius * (0.9 + (i % 3) * 0.25);
-        const px = cx + Math.cos(angle) * orbitR;
-        const py = cy + Math.sin(angle) * orbitR;
-        ctx.beginPath();
-        ctx.arc(px, py, 1.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 5. High-contrast Disguise Badge Label
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = 1.0;
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = `bold ${Math.round(Math.min(w, h) * 0.038)}px sans-serif`;
+      // 5. Minimal status label for remote participants
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+      ctx.font = `500 ${Math.max(12, Math.round(minDim * 0.026))}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('SnapMagic Disguise Active ✌️', cx, cy + radius + 42);
-
-      ctx.fillStyle = '#9E9EA7';
-      ctx.font = `${Math.round(Math.min(w, h) * 0.024)}px sans-serif`;
-      ctx.fillText('Show V sign (✌️) to reappear', cx, cy + radius + 70);
+      ctx.fillText('Stepped Away', cx, cy + radius + minDim * 0.045);
 
       ctx.restore();
     }
 
-    drawStar(ctx, x, y, r) {
-      ctx.beginPath();
-      for (let i = 0; i < 4; i++) {
-        const a = (i * Math.PI) / 2;
-        ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
-        ctx.lineTo(x + Math.cos(a + Math.PI / 4) * (r * 0.28), y + Math.sin(a + Math.PI / 4) * (r * 0.28));
-      }
-      ctx.closePath();
-      ctx.fill();
-    }
-
     destroy() {
-      if (animLoopId) {
-        cancelAnimationFrame(animLoopId);
-        animLoopId = null;
+      this.destroyed = true;
+      if (this.animLoopId) {
+        cancelAnimationFrame(this.animLoopId);
+        this.animLoopId = null;
       }
       if (this.realStream) {
         this.realStream.getTracks().forEach(t => t.stop());
@@ -418,6 +439,10 @@
       const realStream = await originalGetUserMedia(constraints);
       isInternalCall = false;
 
+      // Cleanly replace any prior processor instance
+      if (activeProcessor) {
+        activeProcessor.destroy();
+      }
       // Create new OutgoingVideoProcessor
       activeProcessor = new OutgoingVideoProcessor(realStream, constraints);
 

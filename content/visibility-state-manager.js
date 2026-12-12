@@ -58,9 +58,9 @@ class VisibilityStateManager {
   }
 
   /**
-   * First V-Gesture: Trigger Disappearance
+   * Trigger Disappearance
    */
-  disappear(source = 'gesture', effectId = null, onFinished = null) {
+  disappear(source = 'button', effectId = null, onFinished = null) {
     if (!this.canDisappear()) {
       console.warn(`[SnapMagic State] Cannot disappear from state: ${this.state}`);
       return false;
@@ -86,6 +86,20 @@ class VisibilityStateManager {
       this.audio.playDisappear(targetEffect);
     }
 
+    // Refresh video detection on demand if element wasn't bound yet
+    if (!this.localVideo && this.adapter && typeof this.adapter.findLocalVideo === 'function') {
+      const found = this.adapter.findLocalVideo();
+      if (found) {
+        this.localVideo = found;
+        this.localContainer = this.adapter.localTileContainer || found.parentElement;
+      }
+    }
+
+    // Begin smooth visual fade of local video as particles scatter
+    if (this.localVideo && this.localVideo.classList) {
+      this.localVideo.classList.add('snapmagic-video-disappearing');
+    }
+
     // 3. Run full-frame particle disappearance animation
     if (this.particles && this.localVideo) {
       try {
@@ -97,7 +111,7 @@ class VisibilityStateManager {
       }
     } else {
       // Fallback if no particle canvas
-      setTimeout(() => this.completeDisappearance(onFinished), 1000);
+      setTimeout(() => this.completeDisappearance(onFinished), 800);
     }
 
     return true;
@@ -119,9 +133,9 @@ class VisibilityStateManager {
   }
 
   /**
-   * Second V-Gesture: Trigger Reappearance
+   * Trigger Reappearance
    */
-  reappear(source = 'gesture', effectId = null, onFinished = null) {
+  reappear(source = 'button', effectId = null, onFinished = null) {
     if (!this.canReappear()) {
       console.warn(`[SnapMagic State] Cannot reappear from state: ${this.state}`);
       return false;
@@ -176,6 +190,23 @@ class VisibilityStateManager {
 
     this.notify();
     if (typeof onFinished === 'function') onFinished();
+  }
+
+  /**
+   * Toggle between Disappear and Reappear based on current visibility state
+   */
+  toggle(source = 'button', disappearEffectId = null, reappearEffectId = null, onFinished = null) {
+    if (this.state === VisibilityState.VISIBLE) {
+      return this.disappear(source, disappearEffectId, onFinished);
+    }
+    if (this.state === VisibilityState.HIDDEN) {
+      return this.reappear(source, reappearEffectId, onFinished);
+    }
+    if (this.state === VisibilityState.ERROR) {
+      this.emergencyRestore(`${source}_error_reset`);
+      return true;
+    }
+    return false;
   }
 
   /**

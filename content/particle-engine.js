@@ -64,7 +64,7 @@ class MagicParticleEngine {
     this.canvas.style.width = '100%';
     this.canvas.style.height = '100%';
     this.canvas.style.pointerEvents = 'none';
-    this.canvas.style.zIndex = '99';
+    this.canvas.style.zIndex = '10000';
 
     container.appendChild(this.canvas);
     this.ctx = this.canvas.getContext('2d');

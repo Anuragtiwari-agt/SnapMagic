@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "SnapMagic – Gesture Disappear & Reappear",
-  "version": "1.1.0",
-  "description": "Magically disappear and reappear in Google Meet and Microsoft Teams with a real-time two-finger V gesture (peace sign ✌️) or shortcut.",
+  "name": "SnapMagic – Magic Disappear & Reappear",
+  "version": "1.2.0",
+  "description": "Magically disappear and reappear in Google Meet and Microsoft Teams using instant one-click buttons or keyboard shortcuts.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -17,8 +17,9 @@
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     },
-    "default_title": "SnapMagic Dashboard"
+    "default_title": "SnapMagic Controls"
   },
+  "options_page": "admin/admin.html",
   "background": {
     "service_worker": "background/background.js"
   },
@@ -50,7 +51,6 @@
         "https://teams.live.com/*"
       ],
       "js": [
-        "lib/mediapipe/hands.js",
         "effects/base-effect.js",
         "effects/magic-sparkle.js",
         "effects/fire-disintegration.js",
@@ -65,7 +65,6 @@
         "effects/effects-registry.js",
         "content/audio-effects.js",
         "content/particle-engine.js",
-        "content/gesture-detector.js",
         "content/platform-adapters.js",
         "content/visibility-state-manager.js",
         "content/content.js"
@@ -79,15 +78,11 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "lib/mediapipe/*",
         "icons/*",
         "assets/*",
         "styles/*",
         "effects/*",
-        "studio/*",
-        "onboarding/*",
-        "test-room/*",
-        "test-lab/*",
+        "admin/*",
         "content/*"
       ],
       "matches": [
@@ -112,12 +107,12 @@
       },
       "description": "Trigger magical reappearance"
     },
-    "toggle-detection": {
+    "toggle-disguise": {
       "suggested_key": {
         "default": "Alt+Shift+S",
         "mac": "Alt+Shift+S"
       },
-      "description": "Toggle gesture detection"
+      "description": "Toggle disappear / reappear"
     }
   }
 }

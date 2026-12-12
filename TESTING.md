@@ -1,86 +1,62 @@
-# SnapMagic – Quality Assurance & Testing Suite
+# SnapMagic – Sample Test Cases & Automated Verification Suite
 
-This document outlines the testing methodology, edge cases, and test procedures for verifying SnapMagic across browsers, meeting environments, and real-world conditions, with focus on the Two-Finger V Gesture Recognition system.
-
----
-
-## 🎯 Comprehensive 15-Scenario Test Matrix
-
-The following 15 test situations cover all functional, biomechanical, environmental, and fail-safe requirements of SnapMagic:
-
-| Test ID | Scenario | Expected Behavior | Status |
-|---|---|---|---|
-| **TC-01** | **Normal V gesture shown** | Index & middle extended, ring & pinky folded. Held for ~350ms: selected disappearance effect plays, video disappears, audio chimes. | ✅ Verified |
-| **TC-02** | **Fast V gesture shown (<200ms)** | Flash V-sign shown and quickly dropped before hold duration: does NOT trigger (prevents accidental triggers during quick movements). | ✅ Verified |
-| **TC-03** | **Slow V gesture shown (>1.5s hold)** | V-sign held continuously: triggers exactly ONCE when hold duration elapses; does NOT oscillate or re-trigger while held. | ✅ Verified |
-| **TC-04** | **Hand shown too close to camera** | Scale-invariant normalization ($S_{palm}$) maintains correct ratio; V-sign recognized accurately even when hand fills 70% of frame. | ✅ Verified |
-| **TC-05** | **Hand shown far from camera** | Hand far away (wrist to knuckle small): MediaPipe landmark tracking and relative straightness ratios validate gesture properly. | ✅ Verified |
-| **TC-06** | **Hand shown at an angle / tilted** | Hand rotated up to $\pm 45^\circ$ or tilted diagonally: vector angular spread ($\vec{v}_{idx} \cdot \vec{v}_{mid}$) recognizes valid V shape. | ✅ Verified |
-| **TC-07** | **Palm facing the camera** | Front palmar view: index and middle extended, ring/pinky/thumb folded across palm: recognized and triggers cleanly. | ✅ Verified |
-| **TC-08** | **Back of hand facing camera** | Dorsal view: knuckles facing camera, index/middle extended upward: recognized with equal precision and triggers cleanly. | ✅ Verified |
-| **TC-09** | **Open palm shown (5 fingers extended)** | Ring and pinky are extended; fold validation fails: does NOT trigger. | ✅ Verified |
-| **TC-10** | **Fist shown (all fingers folded)** | Index and middle are folded; extension validation fails: does NOT trigger. | ✅ Verified |
-| **TC-11** | **Thumbs-up shown** | Thumb extended, index and middle folded: extension validation fails: does NOT trigger. | ✅ Verified |
-| **TC-12** | **Random hand movements** | Waving, pointing 1 finger, 3 fingers up, scratching face, or typing: rejected cleanly; zero false triggers. | ✅ Verified |
-| **TC-13** | **Repeated Disappear & Reappear cycles** | Show V $\to$ Disappear $\to$ Lower hand $\to$ Show V $\to$ Reappear $\to$ Repeat 20+ times: 100% reliable state cycle without desync. | ✅ Verified |
-| **TC-14** | **Keyboard shortcut fallback** | Pressing `Alt+Shift+D` forces disappearance; `Alt+Shift+R` forces reappearance; `Alt+Shift+S` toggles detection. | ✅ Verified |
-| **TC-15** | **Video feed stays masked until next gesture** | Once disappeared, video stays completely masked indefinitely until the user intentionally shows the V sign again. | ✅ Verified |
+This document contains the complete sample test cases covering SnapMagic's button-driven disappearance/reappearance controls, single unified Admin page (`admin/admin.html`), outgoing WebRTC stream transformation, and audio passthrough.
 
 ---
 
-## 🧪 Detailed Step-by-Step Test Protocols
+## Automated Test Suites
 
-### TC-01 & TC-13: Full Disappear and Reappear Cycle
-1. Open the **V-Gesture Studio** (`test-room/test-room.html`).
-2. Bring your hand into the camera frame and form a clear Two-Finger V (peace sign ✌️).
-3. Observe the green skeleton overlay on index and middle fingers, with purple on folded ring, pinky, and thumb.
-4. Notice the hold progress meter charge to 100% in ~0.35s.
-5. **Result**: Disappearance animation plays, video is disguised behind the floating badge, and chime sounds.
-6. Keep holding your hand up in the V position:
-   - Notice the state indicates `WAITING_FOR_RELEASE`.
-   - The video **remains hidden** and does not flicker or unhide.
-7. Lower your hand or relax your fingers:
-   - Notice state resets through `COOLDOWN` to `WAITING_FOR_HAND`.
-8. Show the V sign again:
-   - Hold progress charges to 100%.
-   - Reappearance animation plays and restores video feed!
-
-### TC-07 & TC-08: Palm-Facing vs. Back-Facing Invariance
-1. Show the V sign with your **palm directly facing the camera**:
-   - The V-spread angle is calculated and displayed (e.g. `24°`).
-   - Trigger fires upon hold duration.
-2. Reset your hand.
-3. Show the V sign with the **back of your hand facing the camera** (knuckles forward):
-   - The detector computes the 3D landmark straightness and tip distances.
-   - Gesture triggers with identical responsiveness.
-
-### TC-09 through TC-12: False-Positive Rejection
-1. Show an **open hand** (5 fingers extended):
-   - In telemetry: `Ring: ✗ | Pinky: ✗` (Fingers Folded check fails).
-   - Hold progress stays at 0%.
-2. Form a **closed fist**:
-   - In telemetry: `Index: ✗ | Mid: ✗` (Fingers Extended check fails).
-   - Hold progress stays at 0%.
-3. Give a **thumbs-up**:
-   - Only thumb extended; index and middle folded.
-   - Hold progress stays at 0%.
-4. Wave or type naturally on your keyboard:
-   - Random movements never satisfy the simultaneous extension, fold, angle, and hold criteria.
-
-### TC-14: Fail-Safe Override Protection
-1. If the webcam is obstructed or lighting makes hand tracking difficult:
-   - Press `Alt + Shift + D` on your keyboard: disappearance triggers immediately.
-   - Press `Alt + Shift + R` on your keyboard: reappearance triggers immediately.
-2. Clicking the floating HUD pill or disguise badge also acts as a manual trigger.
-3. The user is **never trapped** in a disguised state.
+| Command | Scope | Files |
+|---|---|---|
+| `npm test` | Unit & JSDOM integration tests (Manifest V3, State Machine, Registry, Platform Adapters, Particle Engine) | `tests/*.test.js` |
+| `npm run test:e2e` | Real Chromium MV3 browser E2E suite with fake camera/mic streams | `tests/e2e-chrome.mjs` |
+| `npm run test:all` | Runs full unit + DOM + real Chromium E2E test suites | All |
 
 ---
 
-## 💻 Performance & Profiling Benchmarks
+## Sample Test Cases
 
-- **Detection Latency**: $< 16\text{ms}$ landmark inference per frame via WebAssembly.
-- **Hold Precision**: 350ms default $\pm 1$ video frame ($~33\text{ms}$).
-- **Frame Rate**: Consistent 60 FPS during particle rendering ($< 2.5\text{ms}$ draw call budget).
-- **CPU Overhead**: $< 6\%$ average CPU utilization on standard quad-core hardware.
-- **Memory Footprint**: Content script heap $< 45\text{MB}$; particle objects pooled with zero memory allocation churn.
-- **Privacy & Security**: **100% offline execution**; video frames are processed in-memory and never stored, uploaded, or transmitted across the network.
+### 1. Manifest V3 & Single Admin Architecture (`tests/browser-manifest.test.js`)
+| ID | Scenario | Expected Result |
+|---|---|---|
+| **TC-MF-01** | Extension Manifest & Options Page | `manifest_version` is `3`, `options_page` points to `admin/admin.html`, and all icon files exist on disk. |
+| **TC-MF-02** | Zero Legacy Multi-Pages or Gestures | Redundant `studio/`, `test-lab/`, `test-room/`, `onboarding/`, `gesture-detector.js`, and `lib/mediapipe/` are absent. |
+| **TC-MF-03** | MAIN-World Camera Interceptor | `content/camera-interceptor.js` loads at `document_start` in `MAIN` world on Google Meet & Microsoft Teams. |
+| **TC-MF-04** | Keyboard Shortcut Commands | `disappear-trigger` (`Alt+Shift+D`), `reappear-trigger` (`Alt+Shift+R`), and `toggle-disguise` (`Alt+Shift+S`) are registered. |
+
+### 2. Visibility State Machine (`tests/visibility-state-manager.test.js`)
+| ID | Scenario | Expected Result |
+|---|---|---|
+| **TC-VS-01** | Initial State | Starts in `VISIBLE`; `canDisappear()` is `true`, `canReappear()` is `false`. |
+| **TC-VS-02** | Disappear Sequence | Calling `disappear()` transitions `VISIBLE -> DISAPPEARING -> HIDDEN`, triggers audio, particles, and `hideLocalVideo()`. |
+| **TC-VS-03** | Duplicate Protection | Repeated `disappear()` while `DISAPPEARING` or `HIDDEN` is rejected cleanly. |
+| **TC-VS-04** | Reappear Sequence | Calling `reappear()` transitions `HIDDEN -> REAPPEARING -> VISIBLE` and restores original video. |
+| **TC-VS-05** | Single-Button Toggle | Calling `toggle()` switches `VISIBLE -> HIDDEN` and `HIDDEN -> VISIBLE`. |
+| **TC-VS-06** | Immediate Fade & Lazy Lookup | Adds `.snapmagic-video-disappearing` immediately and resolves late-mounted video lazily via adapter. |
+| **TC-VS-07** | Emergency Restore & Auto-Recovery | `emergencyRestore()` resets from any state to `VISIBLE`; `ERROR` state auto-recovers after 2.5s. |
+
+### 3. Platform Video Detection & Masking (`tests/platform-adapters.test.js`)
+| ID | Scenario | Expected Result |
+|---|---|---|
+| **TC-PA-01** | Ignore Internal Capture Element | `#snapmagic-raw-camera` (`data-snapmagic-source="raw-feed"`, `<30px`) is ignored. |
+| **TC-PA-02** | Interceptor Tag Priority | `<video data-snapmagic-local="true">` is prioritized over remote participant videos. |
+| **TC-PA-03** | Meet & Teams Selectors | Locates `div[data-self-name] video` (Google Meet) and `div[data-cid*="me"] video` (MS Teams). |
+| **TC-PA-04** | Opaque Tile Masking | Hides `<video>` and non-particle `<canvas>` elements inside container (`opacity: 0 !important`) and renders opaque `.snapmagic-hidden-badge`. |
+| **TC-PA-05** | Clean Video Restoration | Removes hidden classes/attributes, restores inline opacity, and hides disguise badge. |
+
+### 4. Particle Engine & 10 Effects (`tests/particle-engine.test.js`, `tests/effects-registry.test.js`)
+| ID | Scenario | Expected Result |
+|---|---|---|
+| **TC-PE-01** | Full-Frame Canvas Overlay | Canvas mounts with `position: absolute`, `width: 100%`, `height: 100%`, `zIndex: 10000`, `pointerEvents: none`. |
+| **TC-PE-02** | Local Coordinate Normalization | `getDrawRect()` and `normalizeRect()` return `{ left: 0, top: 0, width, height }` preventing corner-offset bugs. |
+| **TC-PE-03** | All 10 Effect Lifecycles | Every effect (`magic-sparkle` through `hologram`) completes `initialize()`, `playDisappear()`, `playAppear()`, and `cleanup()` without throwing. |
+| **TC-ER-01** | Independent Selection & JSON Sync | Supports separate disappear/reappear effects and round-trip preset export/import. |
+
+### 5. Real Browser E2E Scenarios (`tests/e2e-chrome.mjs`)
+| ID | Scenario | Expected Result |
+|---|---|---|
+| **E2E-01** | Extension Service Worker Boot | Unpacked MV3 extension loads cleanly and starts `background.js`. |
+| **E2E-02** | Popup Button Dashboard | Popup renders **Disappear**, **Reappear**, **Emergency Restore**, local preview buttons, and a single **Open SnapMagic Admin** button. |
+| **E2E-03** | Admin Stage Webcam & Diagnostics | In `admin/admin.html`, Live Webcam fades out (`hidden`) behind the disguise overlay on **Disappear**, restores on **Reappear**, and Diagnostics passes **10/10** effects. |
+| **E2E-04** | Google Meet Call Simulation | Unobstructed top-center floating pill renders inside viewport, responds to **✨ Disappear**, transforms outgoing canvas pixels to dark disguise, preserves live microphone audio, and restores on **🌟 Reappear** & **↺ Restore**. |
+| **E2E-05** | Microsoft Teams Call Simulation | Detects MS Teams self-view tile, toggles local + outgoing disguise on button clicks, and restores cleanly. |

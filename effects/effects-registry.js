@@ -162,6 +162,7 @@ class EffectsRegistry {
   // --- Chrome Storage Sync ---
   async loadFromStorage() {
     try {
+      if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.sync) return;
       const stored = await chrome.storage.sync.get([
         'selectedDisappearEffect',
         'selectedReappearEffect',

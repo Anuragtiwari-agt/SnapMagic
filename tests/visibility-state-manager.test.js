@@ -40,13 +40,21 @@ describe('VisibilityStateManager Unit Tests', () => {
   });
 
   it('transitions VISIBLE -> DISAPPEARING -> HIDDEN on disappear()', () => {
-    const success = manager.disappear('test_gesture', 'magic-sparkle');
+    const success = manager.disappear('hud_button', 'magic-sparkle');
     expect(success).toBe(true);
     expect(mockAudio.playDisappear).toHaveBeenCalledWith('magic-sparkle');
     expect(mockParticles.startDisappear).toHaveBeenCalled();
     expect(mockAdapter.hideLocalVideo).toHaveBeenCalled();
     expect(manager.getState()).toBe(VisibilityState.HIDDEN);
     expect(stateChanges).toEqual([VisibilityState.DISAPPEARING, VisibilityState.HIDDEN]);
+  });
+
+  it('supports single-button toggle() between disappear and reappear', () => {
+    expect(manager.toggle('hud_button', 'fire-disintegration', 'magic-sparkle')).toBe(true);
+    expect(manager.getState()).toBe(VisibilityState.HIDDEN);
+
+    expect(manager.toggle('hud_button', 'fire-disintegration', 'magic-sparkle')).toBe(true);
+    expect(manager.getState()).toBe(VisibilityState.VISIBLE);
   });
 
   it('rejects duplicate disappear calls when already disappearing or hidden', () => {
@@ -62,7 +70,7 @@ describe('VisibilityStateManager Unit Tests', () => {
     manager.disappear('setup');
     expect(manager.getState()).toBe(VisibilityState.HIDDEN);
 
-    const success = manager.reappear('test_gesture', 'magic-sparkle');
+    const success = manager.reappear('hud_button', 'magic-sparkle');
     expect(success).toBe(true);
     expect(mockAudio.playReappear).toHaveBeenCalledWith('magic-sparkle');
     expect(mockParticles.startReappear).toHaveBeenCalled();
@@ -93,5 +101,33 @@ describe('VisibilityStateManager Unit Tests', () => {
     vi.advanceTimersByTime(2600);
     expect(manager.getState()).toBe(VisibilityState.VISIBLE);
     vi.useRealTimers();
+  });
+
+  it('adds disappearing fade class immediately and resolves video lazily via adapter', () => {
+    const classSet = new Set();
+    const lateVideo = {
+      style: {},
+      classList: {
+        add: (c) => classSet.add(c),
+        remove: (c) => classSet.delete(c),
+        contains: (c) => classSet.has(c)
+      }
+    };
+    const lateContainer = { appendChild: vi.fn() };
+    let deferredComplete = null;
+    mockParticles.startDisappear = vi.fn((v, cb) => { deferredComplete = cb; });
+    mockAdapter.findLocalVideo = vi.fn(() => lateVideo);
+    mockAdapter.localTileContainer = lateContainer;
+
+    manager.setElements(null, null);
+    const ok = manager.disappear('hud_button', 'magic-sparkle');
+    expect(ok).toBe(true);
+    expect(mockAdapter.findLocalVideo).toHaveBeenCalled();
+    expect(classSet.has('snapmagic-video-disappearing')).toBe(true);
+    expect(manager.getState()).toBe(VisibilityState.DISAPPEARING);
+
+    deferredComplete();
+    expect(mockAdapter.hideLocalVideo).toHaveBeenCalledWith(lateVideo, lateContainer);
+    expect(manager.getState()).toBe(VisibilityState.HIDDEN);
   });
 });

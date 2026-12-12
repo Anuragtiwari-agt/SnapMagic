@@ -1,19 +1,15 @@
 /**
  * SnapMagic - Main Content Script Coordinator
- * Integrates V-Gesture detection, canvas particle engine, procedural audio,
- * platform adapters, VisibilityStateManager, and extension communication.
+ * Button-controlled disappearance & reappearance coordinator.
+ * Integrates canvas particle engine, procedural audio, platform adapters,
+ * VisibilityStateManager, in-meeting floating buttons, and extension messaging.
  */
 
 (function () {
-  console.log('[SnapMagic] Initializing on:', window.location.href);
+  console.log('[SnapMagic] Initializing button-controlled coordinator on:', window.location.href);
 
-  // Core settings
   let settings = {
     enabled: true,
-    gestureEnabled: true,
-    sensitivity: 70,
-    holdDuration: 350,
-    cooldown: 1400,
     particleIntensity: 80,
     particleTheme: 'violet',
     soundEnabled: true,
@@ -30,7 +26,6 @@
   const audio = new window.MagicAudioSynthesizer();
   const particles = new window.MagicParticleEngine();
   const adapter = new window.MeetingPlatformAdapter();
-  let detector = null;
 
   // Instantiate VisibilityStateManager
   const stateManager = new window.VisibilityStateManager({
@@ -47,10 +42,9 @@
       settings = { ...settings, ...stored };
       applySettings();
     }
-    initializeDetector();
   });
 
-  // Listen for settings changes from popup or background
+  // Listen for settings changes from popup, admin page, or background
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'sync') {
       for (const [key, change] of Object.entries(changes)) {
@@ -68,86 +62,15 @@
       stateManager.activeEffectId = settings.selectedDisappearEffect;
     }
 
-    if (detector) {
-      detector.setSensitivity(settings.sensitivity);
-      detector.setCooldown(settings.cooldown);
-      if (settings.holdDuration && detector.setHoldDuration) {
-        detector.setHoldDuration(settings.holdDuration);
-      }
-      if (!settings.enabled || !settings.gestureEnabled) {
-        detector.stop();
-      } else {
-        const videoSource = adapter.getRawCameraElement() || localVideo;
-        if (videoSource && !detector.isRunning) {
-          detector.attachVideo(videoSource);
-        }
-      }
+    // Never leave the video hidden if the extension is turned off
+    if (!settings.enabled && stateManager.getState() !== window.VisibilityState.VISIBLE) {
+      stateManager.emergencyRestore('extension_disabled');
     }
 
     updateHud();
   }
 
-  function initializeDetector() {
-    detector = new window.VGestureDetector({
-      sensitivity: settings.sensitivity,
-      holdDuration: settings.holdDuration || 350,
-      cooldown: settings.cooldown,
-      onVGesture: handleVGestureDetected,
-      onHandStatus: handleHandStatus,
-      onError: (err) => console.warn('[SnapMagic V-Detector] Warning:', err)
-    });
-
-    if (settings.enabled && settings.gestureEnabled) {
-      const videoSource = adapter.getRawCameraElement() || localVideo;
-      if (videoSource) {
-        detector.attachVideo(videoSource);
-      }
-    }
-  }
-
-  // --- V-Sign Gesture Event Handlers ---
-  function handleVGestureDetected(data) {
-    if (!settings.enabled || !settings.gestureEnabled) return;
-    if (stateManager.isAnimating()) return;
-
-    flashHudVGesture();
-
-    const curr = stateManager.getState();
-    if (curr === window.VisibilityState.VISIBLE) {
-      const eff = settings.selectedDisappearEffect || 'magic-sparkle';
-      stateManager.disappear('v_gesture', eff);
-    } else if (curr === window.VisibilityState.HIDDEN) {
-      const eff = settings.selectedReappearEffect || 'magic-sparkle';
-      stateManager.reappear('v_gesture', eff);
-    }
-  }
-
-  function handleHandStatus(status) {
-    if (!hudPill) return;
-    const dot = hudPill.querySelector('.snapmagic-hud-dot');
-    const label = hudPill.querySelector('.snapmagic-hud-text');
-    if (!dot || !label) return;
-
-    if (status.detected) {
-      dot.className = 'snapmagic-hud-dot hand-detected';
-      if (status.state === 'V_GESTURE_HOLDING') {
-        const pct = Math.round((status.metrics ? status.metrics.holdProgress : 0) * 100);
-        label.textContent = `✌️ Hold ${pct}%`;
-      } else if (status.state === 'TRIGGERED') {
-        label.textContent = '✌️ V-Sign!';
-      } else if (status.state === 'WAITING_FOR_RELEASE') {
-        label.textContent = 'Lower Hand';
-      } else {
-        label.textContent = 'Hand Seen';
-      }
-    } else {
-      dot.className = 'snapmagic-hud-dot';
-      const curState = stateManager.getState();
-      label.textContent = curState === window.VisibilityState.HIDDEN ? 'Disguised' : 'Ready (✌️)';
-    }
-  }
-
-  function handleVisibilityStateChange(newState) {
+  function handleVisibilityStateChange() {
     updateHud();
     notifyStateChanged();
   }
@@ -163,61 +86,72 @@
     }).catch(() => {});
   }
 
-  // --- Video Discovery & HUD Attachment ---
+  // Mount global unobstructed floating control bar immediately
+  attachHud();
+
+  // --- Video Discovery & Disguise Sync ---
   adapter.startWatching(
     (video, container) => {
       localVideo = video;
       localContainer = container;
       stateManager.setElements(video, container);
       console.log('[SnapMagic] Attached to video stream.');
-
-      // Attach detector to unmasked raw feed if available, otherwise local video
-      if (detector && settings.enabled && settings.gestureEnabled) {
-        const videoSource = adapter.getRawCameraElement() || localVideo;
-        detector.attachVideo(videoSource);
+      attachHud();
+      if (stateManager.getState() === window.VisibilityState.HIDDEN) {
+        adapter.hideLocalVideo(video, container);
       }
-
-      attachHud(container);
     },
     () => {
       localVideo = null;
       localContainer = null;
       stateManager.setElements(null, null);
-      if (detector) detector.stop();
-      if (hudPill) {
-        hudPill.remove();
-        hudPill = null;
-      }
     }
   );
 
-  function attachHud(container) {
-    if (!container || hudPill) return;
+  function attachHud() {
+    const mountTarget = document.body || document.documentElement;
+    if (!mountTarget) return;
+    if (hudPill && document.contains(hudPill)) return;
+    if (hudPill) {
+      hudPill.remove();
+      hudPill = null;
+    }
 
     hudPill = document.createElement('div');
     hudPill.className = 'snapmagic-hud-pill';
-    hudPill.title = 'SnapMagic: Click to toggle disguise | Right-click for emergency restore';
     hudPill.innerHTML = `
-      <span class="snapmagic-hud-dot"></span>
-      <span class="snapmagic-hud-text">SnapMagic</span>
-      <span class="snapmagic-hud-btn" id="snapmagic-hud-restore-btn" title="Emergency Restore">↺</span>
+      <span class="snapmagic-hud-dot" title="SnapMagic Status"></span>
+      <button type="button" class="snapmagic-hud-action-btn" id="snapmagic-hud-toggle-btn" title="Disappear / Reappear">
+        ✨ Disappear
+      </button>
+      <button type="button" class="snapmagic-hud-restore-btn" id="snapmagic-hud-restore-btn" title="Emergency Restore Video">
+        ↺
+      </button>
     `;
 
-    // Click on HUD acts as a manual fail-safe recovery toggle
-    hudPill.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const curr = stateManager.getState();
-      if (curr === window.VisibilityState.VISIBLE) {
-        stateManager.disappear('hud_click', settings.selectedDisappearEffect);
-      } else if (curr === window.VisibilityState.HIDDEN) {
-        stateManager.reappear('hud_click', settings.selectedReappearEffect);
-      }
+    // Prevent Google Meet / Teams capture listeners from interfering with pill clicks
+    ['mousedown', 'pointerdown'].forEach(evtName => {
+      hudPill.addEventListener(evtName, (e) => e.stopPropagation());
     });
 
-    // Emergency restore on button click or right click
+    const toggleBtn = hudPill.querySelector('#snapmagic-hud-toggle-btn');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!settings.enabled) return;
+        stateManager.toggle(
+          'hud_button',
+          settings.selectedDisappearEffect,
+          settings.selectedReappearEffect
+        );
+      });
+    }
+
     const restoreBtn = hudPill.querySelector('#snapmagic-hud-restore-btn');
     if (restoreBtn) {
       restoreBtn.addEventListener('click', (e) => {
+        e.preventDefault();
         e.stopPropagation();
         stateManager.emergencyRestore('hud_restore_click');
       });
@@ -229,49 +163,46 @@
       stateManager.emergencyRestore('hud_context_menu');
     });
 
-    container.style.position = container.style.position || 'relative';
-    container.appendChild(hudPill);
+    mountTarget.appendChild(hudPill);
     updateHud();
   }
 
   function updateHud() {
     if (!hudPill) return;
     const dot = hudPill.querySelector('.snapmagic-hud-dot');
-    const label = hudPill.querySelector('.snapmagic-hud-text');
-    if (!dot || !label) return;
+    const toggleBtn = hudPill.querySelector('#snapmagic-hud-toggle-btn');
+    if (!dot || !toggleBtn) return;
 
     const curr = stateManager.getState();
 
-    if (!settings.enabled || !settings.gestureEnabled) {
+    if (!settings.enabled) {
       dot.className = 'snapmagic-hud-dot disabled';
-      label.textContent = 'Paused';
-    } else if (curr === window.VisibilityState.HIDDEN) {
-      dot.className = 'snapmagic-hud-dot snapped';
-      label.textContent = 'Disguised';
+      toggleBtn.textContent = 'Paused';
+      toggleBtn.disabled = true;
+      toggleBtn.classList.remove('is-hidden');
     } else if (stateManager.isAnimating()) {
       dot.className = 'snapmagic-hud-dot snapped';
-      label.textContent = 'Casting...';
+      toggleBtn.textContent = curr === window.VisibilityState.DISAPPEARING ? '⏳ Vanishing...' : '⏳ Returning...';
+      toggleBtn.disabled = true;
+    } else if (curr === window.VisibilityState.HIDDEN) {
+      dot.className = 'snapmagic-hud-dot snapped';
+      toggleBtn.textContent = '🌟 Reappear';
+      toggleBtn.disabled = false;
+      toggleBtn.classList.add('is-hidden');
     } else if (curr === window.VisibilityState.ERROR) {
       dot.className = 'snapmagic-hud-dot error';
-      label.textContent = 'Error (Click to Reset)';
+      toggleBtn.textContent = '⚠ Reset';
+      toggleBtn.disabled = false;
+      toggleBtn.classList.remove('is-hidden');
     } else {
       dot.className = 'snapmagic-hud-dot';
-      label.textContent = 'Ready (✌️)';
+      toggleBtn.textContent = '✨ Disappear';
+      toggleBtn.disabled = false;
+      toggleBtn.classList.remove('is-hidden');
     }
   }
 
-  function flashHudVGesture() {
-    if (!hudPill) return;
-    const dot = hudPill.querySelector('.snapmagic-hud-dot');
-    const label = hudPill.querySelector('.snapmagic-hud-text');
-    if (dot && label) {
-      dot.className = 'snapmagic-hud-dot snapped';
-      label.textContent = '✌️ V-SIGN!';
-      setTimeout(() => updateHud(), 900);
-    }
-  }
-
-  // --- Chrome Runtime Message Listener (Popup, Shortcuts, Test Lab) ---
+  // --- Chrome Runtime Message Listener (Popup, Shortcuts, Admin Page) ---
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     switch (request.action) {
       case 'GET_STATUS': {
@@ -282,23 +213,39 @@
           visibilityState: stateManager.getState(),
           outgoingTransformed: outStatus.transformed,
           outgoingLabel: outStatus.label,
-          detectorRunning: detector ? detector.isRunning : false,
-          detectorMetrics: detector ? detector.metrics : null,
           settings
         });
         break;
       }
 
       case 'TRIGGER_DISAPPEAR': {
+        if (!settings.enabled) {
+          sendResponse({ success: false, reason: 'disabled', visibilityState: stateManager.getState() });
+          break;
+        }
         const eff = request.effectId || settings.selectedDisappearEffect;
-        const ok = stateManager.disappear(request.source || 'popup', eff);
+        const ok = stateManager.disappear(request.source || 'button', eff);
         sendResponse({ success: ok, visibilityState: stateManager.getState() });
         break;
       }
 
       case 'TRIGGER_REAPPEAR': {
         const eff = request.effectId || settings.selectedReappearEffect;
-        const ok = stateManager.reappear(request.source || 'popup', eff);
+        const ok = stateManager.reappear(request.source || 'button', eff);
+        sendResponse({ success: ok, visibilityState: stateManager.getState() });
+        break;
+      }
+
+      case 'TOGGLE_DISGUISE': {
+        if (!settings.enabled && stateManager.getState() === window.VisibilityState.VISIBLE) {
+          sendResponse({ success: false, reason: 'disabled', visibilityState: stateManager.getState() });
+          break;
+        }
+        const ok = stateManager.toggle(
+          request.source || 'button',
+          request.effectId || settings.selectedDisappearEffect,
+          request.effectId || settings.selectedReappearEffect
+        );
         sendResponse({ success: ok, visibilityState: stateManager.getState() });
         break;
       }
@@ -306,23 +253,6 @@
       case 'EMERGENCY_RESTORE': {
         stateManager.emergencyRestore(request.source || 'popup_restore');
         sendResponse({ success: true, visibilityState: stateManager.getState() });
-        break;
-      }
-
-      case 'SET_GESTURE_STATE': {
-        settings.gestureEnabled = request.gestureEnabled;
-        applySettings();
-        sendResponse({ success: true });
-        break;
-      }
-
-      case 'TRIGGER_MANUAL_GESTURE': {
-        if (detector) {
-          detector.triggerManual(request.source || 'manual_test');
-          sendResponse({ success: true });
-        } else {
-          sendResponse({ success: false, reason: 'detector_not_initialized' });
-        }
         break;
       }
 
