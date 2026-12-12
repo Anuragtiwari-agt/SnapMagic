@@ -216,27 +216,47 @@ class MeetingPlatformAdapter {
     return rect.width >= 30 && rect.height >= 30;
   }
 
+  isMirroredTransform(el) {
+    if (!el || typeof window === 'undefined' || !window.getComputedStyle) return false;
+    const tr = window.getComputedStyle(el).transform || '';
+    return tr.includes('matrix(-1') || (el.style && el.style.transform && el.style.transform.includes('-1'));
+  }
+
   /**
-   * Find the parent participant tile container for overlay positioning
+   * Find the parent participant tile container for overlay positioning (climbing past mirrored wrappers)
    */
   findTileContainer(video) {
     if (!video) return null;
+
+    // Pass 1: look for semantic Meet/Teams participant tile wrappers
     let curr = video.parentElement;
     let depth = 0;
-    while (curr && depth < 6) {
+    while (curr && curr !== document.body && depth < 6) {
       if (
-        curr.getAttribute('data-participant-id') ||
-        curr.getAttribute('data-self-name') ||
-        curr.getAttribute('data-cid') ||
-        curr.classList.contains('p2hjYe') || // Meet tile class
-        curr.classList.contains('Gv1Thf') ||
-        curr.offsetWidth > 150
+        (curr.getAttribute('data-participant-id') ||
+          curr.getAttribute('data-self-name') ||
+          curr.getAttribute('data-cid') ||
+          curr.classList.contains('p2hjYe') ||
+          curr.classList.contains('Gv1Thf')) &&
+        !this.isMirroredTransform(curr)
       ) {
         return curr;
       }
       curr = curr.parentElement;
       depth++;
     }
+
+    // Pass 2: fallback to first un-mirrored container wider than 150px
+    curr = video.parentElement;
+    depth = 0;
+    while (curr && curr !== document.body && depth < 6) {
+      if (!this.isMirroredTransform(curr) && (curr.offsetWidth > 150 || !curr.parentElement)) {
+        return curr;
+      }
+      curr = curr.parentElement;
+      depth++;
+    }
+
     return video.parentElement || video;
   }
 
